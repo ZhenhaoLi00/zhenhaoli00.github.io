@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Talkbox 实验台</title>
+<title>Talkbox Workbench</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -67,83 +67,83 @@ code{font-size:14px;overflow-wrap:anywhere}
 </head>
 <body>
 <div class="gate" id="gate"><div class="card">
-  <h2 style="font-size:22px">Talkbox 实验台</h2>
-  <p class="sub" style="margin:0 auto 14px">合成器的声音先过驱动器和管子，再被“嘴”塑形。嘴可以来自你的人声（LPC），也可以是物理声道模型。</p>
-  <button class="go" id="start">启动音频</button>
+  <h2 style="font-size:22px">Talkbox Workbench</h2>
+  <p class="sub" style="margin:0 auto 14px">The synth goes through a driver and a tube, then a "mouth" shapes the sound. The mouth can be your own voice (LPC) or a physical vocal-tract model.</p>
+  <button class="go" id="start">Start audio</button>
   <p class="msg hide" id="startErr"></p>
 </div></div>
 
 <section class="band"><div class="wrap top">
-  <div><h1>Talkbox 实验台</h1>
-  <p class="sub">你弹音符，嘴决定音色：人声驱动时用 LPC 从你的声音里取出共振峰，套到合成器上；没有麦克风时用声道波导模型和嘴型面板。</p></div>
-  <div class="row"><button id="demo">示范乐句</button><button id="panic">全部停止</button></div>
+  <div><h1>Talkbox Workbench</h1>
+  <p class="sub">You play the notes and the mouth sets the timbre. With voice drive, LPC extracts the formants from your voice and applies them to the synth. Without a microphone, use the waveguide vocal-tract model and the mouth pad.</p></div>
+  <div class="row"><button id="demo">Demo phrase</button><button id="panic">Stop all</button></div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap grid">
   <div class="card">
     <div class="tabs" role="tablist">
-      <button id="tVoice" class="on" role="tab">人声驱动（LPC）</button>
-      <button id="tPad" role="tab">嘴型面板（声道模型）</button>
+      <button id="tVoice" class="on" role="tab">Voice drive (LPC)</button>
+      <button id="tPad" role="tab">Mouth pad (vocal tract)</button>
     </div>
     <div id="voicePane">
       <div class="row">
-        <button id="mic">麦克风</button>
-        <button id="whisper">示范耳语</button>
-        <label class="drop" id="drop" for="file">载入录音文件或拖到这里</label>
+        <button id="mic">Microphone</button>
+        <button id="whisper">Demo whisper</button>
+        <label class="drop" id="drop" for="file">Load a recording or drop it here</label>
         <input type="file" id="file" accept="audio/*" class="hide">
       </div>
       <p class="msg hide" id="micErr"></p>
       <div class="row" style="margin-top:10px">
-        <button id="play" disabled>播放录音</button>
-        <label class="ck"><input type="checkbox" id="loop" checked>循环</label>
-        <span style="font-size:14px;color:var(--mut)" id="srcName">未选声源</span>
+        <button id="play" disabled>Play recording</button>
+        <label class="ck"><input type="checkbox" id="loop" checked>Loop</label>
+        <span style="font-size:14px;color:var(--mut)" id="srcName">No source selected</span>
       </div>
-      <div class="row" style="margin-top:6px"><span style="font-size:14px;color:var(--mut)">输入电平</span><div class="meter"><i id="inMeter"></i></div></div>
+      <div class="row" style="margin-top:6px"><span style="font-size:14px;color:var(--mut)">Input level</span><div class="meter"><i id="inMeter"></i></div></div>
       <div class="row" style="margin-top:12px">
-        <span style="font-size:14px">输入是</span>
-        <button id="kWhisper" class="on">耳语</button><button id="kSpeech">正常说话</button>
+        <span style="font-size:14px">Input is</span>
+        <button id="kWhisper" class="on">Whisper</button><button id="kSpeech">Normal speech</button>
       </div>
       <div class="ctl" id="lpcCtl" style="margin-top:12px"></div>
-      <p class="hint">耳语最干净：没有基频，LPC 只看到嘴型。正常说话会把你的音高谐波带进滤波器，阶数调低一点更稳。</p>
+      <p class="hint">Whispering is cleanest: there is no pitch, so LPC sees only the mouth shape. Normal speech carries your pitch harmonics into the filter; a lower order is steadier.</p>
     </div>
     <div id="padPane" class="hide">
-      <div class="pad" id="pad" tabindex="0" aria-label="嘴型面板"><canvas id="padC"></canvas></div>
+      <div class="pad" id="pad" tabindex="0" aria-label="Mouth pad"><canvas id="padC"></canvas></div>
       <div class="row" style="margin-top:10px">
-        <button id="close">按住闭嘴（空格）</button>
-        <button id="wow">自动 wow</button>
-        <select id="inject" aria-label="声源注入点"><option value="glottis">管子接到喉部</option><option value="mouth">管子插进口腔（更像真 talkbox）</option></select>
+        <button id="close">Hold to close mouth (Space)</button>
+        <button id="wow">Auto wow</button>
+        <select id="inject" aria-label="Source injection point"><option value="glottis">Tube at the throat</option><option value="mouth">Tube into the mouth (closer to a real talkbox)</option></select>
       </div>
       <div class="ctl" id="padCtl" style="margin-top:10px"></div>
     </div>
   </div>
   <div class="card">
-    <div class="row" style="justify-content:space-between"><h2 style="margin:0">频谱和嘴的共振峰</h2><span id="fmt" style="font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums"></span></div>
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">Spectrum and mouth formants</h2><span id="fmt" style="font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums"></span></div>
     <div class="fig" id="specF"><canvas id="spec"></canvas></div>
-    <div class="row" style="justify-content:space-between;margin-top:8px"><span style="font-size:14px;color:var(--mut)" id="tractLbl">等效声道：喉 → 唇</span><span style="font-size:14px;color:var(--mut)">输出</span></div>
+    <div class="row" style="justify-content:space-between;margin-top:8px"><span style="font-size:14px;color:var(--mut)" id="tractLbl">Equivalent tract: glottis → lips</span><span style="font-size:14px;color:var(--mut)">Output</span></div>
     <div class="row"><div class="tract" style="flex:1 1 260px"><canvas id="tract"></canvas></div><div class="meter" style="flex:0 0 90px"><i id="outMeter"></i></div></div>
   </div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap card">
   <div class="row" style="justify-content:space-between;margin-bottom:10px">
-    <div class="row"><button id="octDn">八度 −</button><span id="oct" style="font-variant-numeric:tabular-nums">C3</span><button id="octUp">八度 +</button><label class="ck"><input type="checkbox" id="mono">单音 + 滑音</label></div>
-    <div class="row"><select id="preset" aria-label="预设"><option value="">预设</option><option value="funk">放克 lead：锯齿单音滑音</option><option value="pad">和弦铺底：超级锯齿</option><option value="clean">干净：关管子、低驱动</option><option value="square">方波机器人</option></select><span id="midi" style="font-size:14px;color:var(--mut)"></span></div>
+    <div class="row"><button id="octDn">Octave −</button><span id="oct" style="font-variant-numeric:tabular-nums">C3</span><button id="octUp">Octave +</button><label class="ck"><input type="checkbox" id="mono">Mono + glide</label></div>
+    <div class="row"><select id="preset" aria-label="Preset"><option value="">Preset</option><option value="funk">Funk lead: mono saw with glide</option><option value="pad">Chord pad: super-saw</option><option value="clean">Clean: tube off, low drive</option><option value="square">Square-wave robot</option></select><span id="midi" style="font-size:14px;color:var(--mut)"></span></div>
   </div>
   <div class="kb" id="kb"></div>
-  <p class="hint">电脑键盘：A W S E D F T G Y H U J K O L P ; 是两个八度，Z / X 换八度。也能用 MIDI 键盘（浏览器允许时）。</p>
+  <p class="hint">Computer keyboard: A W S E D F T G Y H U J K O L P ; cover two octaves, and Z / X change octave. A MIDI keyboard also works where the browser allows it.</p>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap chain">
-  <div class="card"><h2>声源</h2><div class="row" style="margin-bottom:8px"><select id="wave" aria-label="波形"><option value="saw">锯齿</option><option value="super">超级锯齿</option><option value="square">方波</option><option value="pulse">脉冲</option><option value="tri">三角</option></select></div><div class="ctl" id="srcCtl"></div></div>
-  <div class="card"><h2>驱动器</h2><div class="ctl" id="drvCtl"></div></div>
-  <div class="card tb"><h2>管子</h2><label class="ck"><input type="checkbox" id="tubeOn" checked>打开管子共振</label><div class="ctl" id="tubeCtl"></div></div>
-  <div class="card"><h2>输出</h2><div class="ctl" id="outCtl"></div></div>
+  <div class="card"><h2>Source</h2><div class="row" style="margin-bottom:8px"><select id="wave" aria-label="Waveform"><option value="saw">Saw</option><option value="super">Super-saw</option><option value="square">Square</option><option value="pulse">Pulse</option><option value="tri">Triangle</option></select></div><div class="ctl" id="srcCtl"></div></div>
+  <div class="card"><h2>Driver</h2><div class="ctl" id="drvCtl"></div></div>
+  <div class="card tb"><h2>Tube</h2><label class="ck"><input type="checkbox" id="tubeOn" checked>Tube resonance on</label><div class="ctl" id="tubeCtl"></div></div>
+  <div class="card"><h2>Output</h2><div class="ctl" id="outCtl"></div></div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap notes">
-  <div><h2>先试这个</h2><p>点“示范耳语”，再按住 A 和 G（或点“示范乐句”）。你会听到合成器在说 a、i、u、wow。然后换成你自己的耳语录音。</p></div>
-  <div><h2>信号链</h2><p>合成器 → 驱动器（不对称软削波 + 带通）→ 管子（单程延迟 + 奇次谐振）→ 嘴（LPC 格型全极点滤波，或 Kelly-Lochbaum 声道）→ 输出。</p></div>
-  <div><h2>人声驱动的原理</h2><p>每 ¼ 帧对输入做自相关和 Levinson 递推，得到反射系数 k<sub>i</sub>，用格型结构 1/A(z) 滤合成器。|k<sub>i</sub>|&lt;1 就保证稳定，所以系数可以平滑插值。</p></div>
+  <div><h2>Try this first</h2><p>Click "Demo whisper", then hold A and G (or click "Demo phrase"). You will hear the synth say a, i, u, wow. Then switch to your own whispered recording.</p></div>
+  <div><h2>Signal chain</h2><p>Synth → driver (asymmetric soft clip + band-pass) → tube (one-way delay + odd-harmonic resonance) → mouth (LPC lattice all-pole filter, or Kelly-Lochbaum vocal tract) → output.</p></div>
+  <div><h2>How voice drive works</h2><p>Every quarter frame, the input goes through autocorrelation and the Levinson recursion to give reflection coefficients k<sub>i</sub>, which filter the synth through the lattice structure 1/A(z). |k<sub>i</sub>|&lt;1 guarantees stability, so the coefficients can be interpolated smoothly.</p></div>
 </div></section>
 
 <script type="text/plain" id="wkSrc">// Talkbox AudioWorklet: synth carrier -> driver -> tube -> mouth filter (LPC from voice, or Kelly-Lochbaum tract)
@@ -420,7 +420,7 @@ function blend(x, y) {
 }
 function resample(p, N) { const o = new Float32Array(N); for (let i = 0; i < N; i++) { const x = i / (N - 1) * (p.length - 1), i0 = Math.floor(x), f = x - i0; o[i] = p[i0] * (1 - f) + p[Math.min(i0 + 1, p.length - 1)] * f; } return o; }
 let tractN = 46;
-function pushProfile() { profile = blend(padXY[0], padXY[1]); send({ type: 'areas', areas: resample(profile, tractN) }); envPad = chainEnv(profile); drawPad(); drawTract(profile, '声道面积（喉 → 唇）'); }
+function pushProfile() { profile = blend(padXY[0], padXY[1]); send({ type: 'areas', areas: resample(profile, tractN) }); envPad = chainEnv(profile); drawPad(); drawTract(profile, 'Tract area (glottis → lips)'); }
 
 // chain-matrix envelope of a lossless tube, lips open (P=0): H = 1/K22
 const FREQS = []; for (let f = 60; f <= 5000; f *= 1.012) FREQS.push(f);
@@ -457,7 +457,7 @@ function drawPad() {
   g.moveTo(W * 0.06, H * 0.06); g.lineTo(W * 0.94, H * 0.06); g.lineTo(W * 0.94, H * 0.94); g.lineTo(W * 0.32, H * 0.94); g.closePath(); g.stroke();
   g.font = '800 20px Archivo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   for (const k in VP) { g.fillStyle = css('--mut'); g.fillText(k, VP[k][0] * W, VP[k][1] * H); }
-  g.font = '12px Archivo, sans-serif'; g.fillStyle = css('--mut'); g.textAlign = 'left'; g.fillText('前 · 闭', 8, 14); g.textAlign = 'right'; g.fillText('后 · 开', W - 8, H - 10);
+  g.font = '12px Archivo, sans-serif'; g.fillStyle = css('--mut'); g.textAlign = 'left'; g.fillText('front · closed', 8, 14); g.textAlign = 'right'; g.fillText('back · open', W - 8, H - 10);
   const x = padXY[0] * W, y = padXY[1] * H;
   g.fillStyle = css('--acc'); g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill();
 }
@@ -506,12 +506,12 @@ function loop() { drawSpec(); requestAnimationFrame(loop); }
 
 // ---------- sliders ----------
 const SL = {
-  lpcCtl: [['order', 'LPC 阶数', 8, 60, 1, 36, ''], ['frame', '帧长', 512, 4096, 512, 1024, ' 点'], ['preemph', '预加重', 0, 0.98, 0.01, 0.2, ''], ['gate', '噪声门', -90, -20, 1, -60, ' dB'], ['follow', '音量跟随', 0, 1, 0.01, 1, ''], ['monitor', '原声监听', 0, 1, 0.01, 0, '']],
-  padCtl: [['lipRound', '圆唇（小 = 更圆）', 0.1, 1.5, 0.01, 1, ''], ['smooth', '嘴型过渡', 0.005, 0.2, 0.005, 0.03, ' s'], ['glotR', '喉端反射', 0, 0.99, 0.01, 0.8, ''], ['radiation', '唇辐射', 0, 0.95, 0.01, 0.6, '']],
-  srcCtl: [['pw', '脉宽', 0.05, 0.95, 0.01, 0.5, ''], ['detune', '失谐', 0, 40, 1, 12, ' 音分'], ['noise', '气声', 0, 1, 0.01, 0, ''], ['attack', '起音', 0.001, 0.5, 0.001, 0.005, ' s'], ['release', '释放', 0.01, 1.5, 0.01, 0.12, ' s'], ['glide', '滑音时间', 0, 0.4, 0.005, 0.06, ' s']],
-  drvCtl: [['drive', '驱动', 0.5, 12, 0.1, 2.5, ''], ['asym', '不对称', 0, 0.8, 0.01, 0.2, ''], ['drvLo', '低切', 40, 800, 5, 220, ' Hz'], ['drvHi', '高切', 1500, 12000, 50, 5000, ' Hz'], ['honk', '号角峰 1.6k', -6, 12, 0.5, 5, ' dB']],
-  tubeCtl: [['tubeLen', '管长', 0.2, 2.5, 0.01, 1.0, ' m'], ['tubeFb', '共振强度', 0, 0.9, 0.01, 0.55, ''], ['tubeDamp', '管壁损耗', 0, 0.9, 0.01, 0.35, '']],
-  outCtl: [['leak', '管子漏音', 0, 0.3, 0.005, 0.02, ''], ['out', '输出音量', 0.05, 1.5, 0.01, 0.5, '']]
+  lpcCtl: [['order', 'LPC order', 8, 60, 1, 36, ''], ['frame', 'Frame length', 512, 4096, 512, 1024, ' samples'], ['preemph', 'Pre-emphasis', 0, 0.98, 0.01, 0.2, ''], ['gate', 'Noise gate', -90, -20, 1, -60, ' dB'], ['follow', 'Level follow', 0, 1, 0.01, 1, ''], ['monitor', 'Dry monitor', 0, 1, 0.01, 0, '']],
+  padCtl: [['lipRound', 'Lip rounding (small = rounder)', 0.1, 1.5, 0.01, 1, ''], ['smooth', 'Mouth transition', 0.005, 0.2, 0.005, 0.03, ' s'], ['glotR', 'Glottis reflection', 0, 0.99, 0.01, 0.8, ''], ['radiation', 'Lip radiation', 0, 0.95, 0.01, 0.6, '']],
+  srcCtl: [['pw', 'Pulse width', 0.05, 0.95, 0.01, 0.5, ''], ['detune', 'Detune', 0, 40, 1, 12, ' cents'], ['noise', 'Breath', 0, 1, 0.01, 0, ''], ['attack', 'Attack', 0.001, 0.5, 0.001, 0.005, ' s'], ['release', 'Release', 0.01, 1.5, 0.01, 0.12, ' s'], ['glide', 'Glide time', 0, 0.4, 0.005, 0.06, ' s']],
+  drvCtl: [['drive', 'Drive', 0.5, 12, 0.1, 2.5, ''], ['asym', 'Asymmetry', 0, 0.8, 0.01, 0.2, ''], ['drvLo', 'Low cut', 40, 800, 5, 220, ' Hz'], ['drvHi', 'High cut', 1500, 12000, 50, 5000, ' Hz'], ['honk', 'Horn peak 1.6k', -6, 12, 0.5, 5, ' dB']],
+  tubeCtl: [['tubeLen', 'Tube length', 0.2, 2.5, 0.01, 1.0, ' m'], ['tubeFb', 'Resonance', 0, 0.9, 0.01, 0.55, ''], ['tubeDamp', 'Wall loss', 0, 0.9, 0.01, 0.35, '']],
+  outCtl: [['leak', 'Tube leak', 0, 0.3, 0.005, 0.02, ''], ['out', 'Output level', 0.05, 1.5, 0.01, 0.5, '']]
 };
 const fmtV = (v, st, u) => (st >= 1 ? Math.round(v) : st >= 0.1 ? v.toFixed(1) : st >= 0.01 ? v.toFixed(2) : v.toFixed(3)) + u;
 for (const id in SL) $(id).innerHTML = SL[id].map(([k, lab, mn, mx, st, df, u]) => `<label class="sl"><span>${lab}</span><output id="o_${k}">${fmtV(df, st, u)}</output><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${st}" value="${df}"></label>`).join('');
@@ -524,7 +524,7 @@ function setSlider(k, v) { const s = $('s_' + k); if (!s) return; s.value = v; s
 // ---------- audio ----------
 async function start() {
   ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
-  if (!ctx.audioWorklet) throw new Error('这个浏览器不支持 AudioWorklet');
+  if (!ctx.audioWorklet) throw new Error('This browser does not support AudioWorklet');
   const src = $('wkSrc').textContent;
   const tries = [() => URL.createObjectURL(new Blob([src], { type: 'application/javascript' })), () => 'data:application/javascript;base64,' + btoa(unescape(encodeURIComponent(src))), () => 'tb-worklet.js'];
   let ok = false, lastErr;
@@ -544,7 +544,7 @@ async function start() {
       if (d.k && d.g > 0) { // Wakita: reflection coefficients -> area ratios, lips at k1
         const ar = [1]; for (let i = 0; i < d.k.length; i++) ar.push(ar[i] * (1 - d.k[i]) / (1 + d.k[i]));
         const lg = ar.map(Math.log), m = lg.reduce((a, b) => a + b, 0) / lg.length;
-        drawTract(lg.map(v => Math.exp(Math.max(-3, Math.min(3, v - m)))).reverse(), '由反射系数推算的等效管道（示意，喉 → 唇）');
+        drawTract(lg.map(v => Math.exp(Math.max(-3, Math.min(3, v - m)))).reverse(), 'Equivalent tube from reflection coefficients (schematic, glottis → lips)');
       }
     }
   };
@@ -553,20 +553,20 @@ async function start() {
   $('gate').classList.add('hide');
   requestAnimationFrame(loop);
 }
-$('start').onclick = () => start().catch(e => { const m = $('startErr'); m.textContent = '音频没启动：' + (e.message || e); m.classList.remove('hide'); });
+$('start').onclick = () => start().catch(e => { const m = $('startErr'); m.textContent = 'Audio did not start: ' + (e.message || e); m.classList.remove('hide'); });
 
-function stopVoiceSrc() { if (fileNode) { try { fileNode.stop(); } catch (e) {} fileNode.disconnect(); fileNode = null; } if (voiceSrc) { voiceSrc.disconnect(); voiceSrc = null; } $('play').textContent = '播放录音'; }
+function stopVoiceSrc() { if (fileNode) { try { fileNode.stop(); } catch (e) {} fileNode.disconnect(); fileNode = null; } if (voiceSrc) { voiceSrc.disconnect(); voiceSrc = null; } $('play').textContent = 'Play recording'; }
 function playBuf() {
   stopVoiceSrc(); if (!fileBuf) return;
   fileNode = ctx.createBufferSource(); fileNode.buffer = fileBuf; fileNode.loop = $('loop').checked; fileNode.connect(node); fileNode.start();
-  fileNode.onended = () => { if (fileNode && !fileNode.loop) { $('play').textContent = '播放录音'; fileNode = null; } };
-  $('play').textContent = '停止录音';
+  fileNode.onended = () => { if (fileNode && !fileNode.loop) { $('play').textContent = 'Play recording'; fileNode = null; } };
+  $('play').textContent = 'Stop recording';
 }
 $('play').onclick = () => { if (fileNode) stopVoiceSrc(); else playBuf(); };
 $('loop').onchange = () => { if (fileNode) fileNode.loop = $('loop').checked; };
 async function loadFile(f) {
   try { const ab = await f.arrayBuffer(); fileBuf = await ctx.decodeAudioData(ab); $('srcName').textContent = f.name; $('play').disabled = false; if (micStream) toggleMic(); playBuf(); }
-  catch (e) { $('srcName').textContent = '读不了这个文件：' + e.message; }
+  catch (e) { $('srcName').textContent = 'Cannot read this file: ' + e.message; }
 }
 $('file').onchange = e => e.target.files[0] && loadFile(e.target.files[0]);
 const dr = $('drop');
@@ -575,12 +575,12 @@ const dr = $('drop');
 dr.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) loadFile(f); });
 async function toggleMic() {
   const err = $('micErr');
-  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; if (voiceSrc) voiceSrc.disconnect(); voiceSrc = null; $('mic').classList.remove('on'); $('srcName').textContent = '未选声源'; return; }
+  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; if (voiceSrc) voiceSrc.disconnect(); voiceSrc = null; $('mic').classList.remove('on'); $('srcName').textContent = 'No source selected'; return; }
   try {
     micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     stopVoiceSrc(); voiceSrc = ctx.createMediaStreamSource(micStream); voiceSrc.connect(node);
-    $('mic').classList.add('on'); $('srcName').textContent = '麦克风（建议戴耳机）'; err.classList.add('hide');
-  } catch (e) { micStream = null; err.textContent = '打不开麦克风：请在浏览器地址栏允许麦克风权限，或者用“示范耳语”、载入一段录音。'; err.classList.remove('hide'); }
+    $('mic').classList.add('on'); $('srcName').textContent = 'Microphone (headphones recommended)'; err.classList.add('hide');
+  } catch (e) { micStream = null; err.textContent = 'Could not open the microphone. Allow microphone access in the browser address bar, or use "Demo whisper" or load a recording.'; err.classList.remove('hide'); }
 }
 $('mic').onclick = toggleMic;
 
@@ -609,7 +609,7 @@ function renderWhisper() {
   let pk = 0; for (const v of out) pk = Math.max(pk, Math.abs(v)); for (let n = 0; n < len; n++) out[n] *= 0.5 / pk;
   const b = ctx.createBuffer(1, len, sr); b.copyToChannel(out, 0); return b;
 }
-$('whisper').onclick = () => { if (micStream) toggleMic(); fileBuf = renderWhisper(); $('srcName').textContent = '示范耳语：a i u e o wow'; $('play').disabled = false; setKind('whisper'); playBuf(); };
+$('whisper').onclick = () => { if (micStream) toggleMic(); fileBuf = renderWhisper(); $('srcName').textContent = 'Demo whisper: a i u e o wow'; $('play').disabled = false; setKind('whisper'); playBuf(); };
 function setKind(k) { $('kWhisper').classList.toggle('on', k === 'whisper'); $('kSpeech').classList.toggle('on', k === 'speech'); setSlider('preemph', k === 'whisper' ? 0.2 : 0.9); setSlider('order', k === 'whisper' ? 36 : 28); setSlider('frame', k === 'whisper' ? 1024 : 2048); }
 $('kWhisper').onclick = () => setKind('whisper'); $('kSpeech').onclick = () => setKind('speech');
 
@@ -683,7 +683,7 @@ $('preset').onchange = e => {
 function setupMidi() {
   if (!navigator.requestMIDIAccess) { $('midi').textContent = ''; return; }
   navigator.requestMIDIAccess().then(acc => {
-    const bind = () => { let c = 0; acc.inputs.forEach(inp => { c++; inp.onmidimessage = m => { const [st, n, v] = m.data, t = st & 0xf0; if (t === 0x90 && v > 0) { send({ type: 'on', note: n, vel: 0.4 + 0.6 * v / 127 }); } else if (t === 0x80 || (t === 0x90 && v === 0)) send({ type: 'off', note: n }); }; }); $('midi').textContent = c ? 'MIDI：' + c + ' 个输入' : ''; };
+    const bind = () => { let c = 0; acc.inputs.forEach(inp => { c++; inp.onmidimessage = m => { const [st, n, v] = m.data, t = st & 0xf0; if (t === 0x90 && v > 0) { send({ type: 'on', note: n, vel: 0.4 + 0.6 * v / 127 }); } else if (t === 0x80 || (t === 0x90 && v === 0)) send({ type: 'off', note: n }); }; }); $('midi').textContent = c ? 'MIDI: ' + c + ' input' + (c === 1 ? '' : 's') : ''; };
     bind(); acc.onstatechange = bind;
   }).catch(() => { $('midi').textContent = ''; });
 }
@@ -699,7 +699,7 @@ $('demo').onclick = () => {
   const step = () => { const now = (performance.now() - t0) / 1000; while (seq.length && seq[0][0] <= now) { const [, ty, c] = seq.shift(); c.forEach(n => ty === 'on' ? on(n) : off(n)); } if (seq.length) demoT = setTimeout(step, 10); else if (mode === 'pad') stopWow(); };
   step();
 };
-addEventListener('resize', () => { drawPad(); if (mode === 'pad') drawTract(profile, '声道面积（喉 → 唇）'); });
+addEventListener('resize', () => { drawPad(); if (mode === 'pad') drawTract(profile, 'Tract area (glottis → lips)'); });
 drawPad(); drawSpec();
 }
 </script>
