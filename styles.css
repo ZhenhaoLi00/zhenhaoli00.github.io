@@ -22,6 +22,15 @@
   --accent:     #1a3a5c;        /* Prussian blue */
   --accent-ink: #0f2540;
   --slate:      #4a7090;        /* secondary blue */
+  --red:        #8b2a2a;        /* diagram highlight */
+
+  /* RGB triplets for translucent tints and shadows */
+  --accent-rgb: 26,58,92;
+  --slate-rgb:  74,112,144;
+  --chip-rgb:   139,42,42;
+  --shadow-rgb: 20,40,60;
+  --avatar-hi:  #ffffff;
+  --avatar-lo:  #dde0e4;
 
   /* Type */
   --serif: "SF Pro Display", "SF Pro Icons", "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -31,6 +40,32 @@
   /* Rhythm */
   --measure: 36rem;
   --gap:     2rem;
+}
+
+/* Follow the system light/dark setting. The page has no manual toggle. */
+:root { color-scheme: light dark; }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink:        #ecebe6;
+    --ink-soft:   #c9c8c3;
+    --muted:      #8f8f94;
+    --hair:       #2d2e33;
+    --hair-soft:  #232428;
+    --paper:      #121316;
+    --paper-2:    #1a1b1f;
+    --accent:     #8fb4dc;
+    --accent-ink: #bcd5ee;
+    --slate:      #86a9c9;
+    --red:        #e08a8a;
+
+    --accent-rgb: 143,180,220;
+    --slate-rgb:  134,169,201;
+    --chip-rgb:   224,138,138;
+    --shadow-rgb: 0,0,0;
+    --avatar-hi:  #2a2b30;
+    --avatar-lo:  #0e0f11;
+  }
 }
 
 * { box-sizing: border-box; }
@@ -52,23 +87,23 @@ html, body {
 /* Subtle page grain via layered gradients */
 body {
   background-image:
-    radial-gradient(1200px 700px at 85% -10%, rgba(26,58,92,0.04), transparent 60%),
-    radial-gradient(900px 600px at -5% 110%, rgba(74,112,144,0.04), transparent 60%);
+    radial-gradient(1200px 700px at 85% -10%, rgba(var(--accent-rgb),0.04), transparent 60%),
+    radial-gradient(900px 600px at -5% 110%, rgba(var(--slate-rgb),0.04), transparent 60%);
   background-attachment: fixed;
 }
 
-::selection { background: rgba(26,58,92,0.15); color: var(--ink); }
+::selection { background: rgba(var(--accent-rgb),0.15); color: var(--ink); }
 
 a {
   color: var(--accent);
   text-decoration: none;
-  border-bottom: 1px solid rgba(26,58,92,0.30);
+  border-bottom: 1px solid rgba(var(--accent-rgb),0.30);
   transition: color .15s, border-color .15s, background .15s;
 }
 a:hover {
   color: var(--accent-ink);
   border-bottom-color: var(--accent-ink);
-  background: rgba(26,58,92,0.05);
+  background: rgba(var(--accent-rgb),0.05);
 }
 
 strong { font-weight: 600; }
@@ -120,7 +155,7 @@ strong { font-weight: 600; }
   height: 168px;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 30% 30%, #fff 0%, var(--paper-2) 60%, #dde0e4 100%);
+    radial-gradient(circle at 30% 30%, var(--avatar-hi) 0%, var(--paper-2) 60%, var(--avatar-lo) 100%);
   border: 1px solid var(--hair);
   display: grid;
   place-items: center;
@@ -128,7 +163,7 @@ strong { font-weight: 600; }
   position: relative;
   box-shadow:
     0 1px 0 rgba(0,0,0,0.03),
-    0 14px 30px -18px rgba(20,40,60,0.18);
+    0 14px 30px -18px rgba(var(--shadow-rgb),0.18);
 }
 
 /* Swap this span with <img src="assets/img/ZhenhaoLi.jpg" alt="Zhenhao Li"> */
@@ -461,7 +496,7 @@ h2.section .rule-count {
 .pub details summary:hover {
   border-color: var(--accent);
   color: var(--accent);
-  background: rgba(26,58,92,0.04);
+  background: rgba(var(--accent-rgb),0.04);
 }
 .pub details {
   margin-top: 0;
@@ -715,7 +750,7 @@ h2.section .rule-count {
 .chip:hover {
   color: var(--accent);
   border-color: var(--accent);
-  background: rgba(139,42,42,0.04);
+  background: rgba(var(--chip-rgb),0.04);
 }
 .chip[aria-pressed="true"],
 .chip.is-active {
@@ -927,6 +962,14 @@ h2.section .rule-count {
   border-radius: 2px;
   background: var(--paper-2);
 }
+/* Inline SVG diagrams: use these classes (not hard-coded colors) so they follow light/dark */
+.post-body figure svg .dg-box   { fill: none; stroke: var(--slate); stroke-width: 1.5; }
+.post-body figure svg .dg-key   { stroke: var(--red); }
+.post-body figure svg .dg-line  { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.post-body figure svg .dg-t     { fill: var(--ink-soft); font-family: var(--sans); }
+.post-body figure svg .dg-s     { fill: var(--muted); font-family: var(--sans); }
+.post-body figure svg .dg-mono  { fill: var(--muted); font-family: var(--mono); }
+
 .post-body figcaption {
   font-family: var(--sans);
   font-size: 0.88rem;

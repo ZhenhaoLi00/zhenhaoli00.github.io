@@ -450,7 +450,11 @@ function peaks(env) { const p = []; for (let j = 2; j < env.length - 2 && p.leng
 
 // ---------- canvases ----------
 function fit(cv) { const r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1; if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); } const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return [g, r.width, r.height]; }
-const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+// Canvas cannot parse light-dark(), so resolve each variable to a concrete color through a probe element.
+const probe = document.body.appendChild(Object.assign(document.createElement('i'), { hidden: true }));
+const cssCache = new Map();
+const css = n => { let v = cssCache.get(n); if (!v) { probe.style.color = 'var(' + n + ')'; v = getComputedStyle(probe).color; cssCache.set(n, v); } return v; };
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { cssCache.clear(); drawPad(); if (mode === 'pad') drawTract(profile, 'Tract area (glottis → lips)'); });
 function drawPad() {
   const [g, W, H] = fit($('padC')); g.clearRect(0, 0, W, H);
   g.strokeStyle = css('--line'); g.lineWidth = 1.5; g.beginPath();
