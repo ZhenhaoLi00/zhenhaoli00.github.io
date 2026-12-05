@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Zhenhao Li - A Talkbox Workbench in the Browser</title>
-<meta name="description" content="An in-browser talkbox: a synthesizer through a driver and tube model, shaped by your voice (LPC) or a vocal-tract model.">
+<title>Zhenhao Li - Talkbox Lab: A Talkbox in the Browser</title>
+<meta name="description" content="Talkbox Lab, an in-browser talkbox: a synthesizer through a driver and tube model, shaped by your voice (LPC) or a vocal-tract model.">
 <meta name="google-site-verification" content="Lk9SQ0H0yC_mYkQyqBnwCYCuh4FDRKFr0xp4jOMrZMU" />
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -46,7 +46,7 @@
   </aside>
   <main class="main">
     <span class="kicker">Project</span>
-    <h1 class="page-title">A Talkbox Workbench in the Browser</h1>
+    <h1 class="page-title">Talkbox Lab: A Talkbox in the Browser</h1>
 
     <div class="post-meta">
       <span class="date">December 05, 2026</span>
@@ -65,15 +65,16 @@
         passes through a driver and a tube, and a "mouth" shapes the result. The mouth
         is either your own voice (LPC analysis) or a physical vocal-tract model driven
         from a vowel pad.
-        <a href="../talkbox.html">Open the workbench</a>.
+        <a href="../talkbox.html">Open Talkbox Lab</a>.
       </p>
 
-      <h2>Why a workbench</h2>
+      <h2>Why build it</h2>
       <p>
         A talkbox is a source-filter system with the player's mouth as the filter.
         I wanted to see that filter, not only hear it, so the page draws the live
-        spectrum with the mouth's formant envelope (F1 to F3) on top of it. I put it
-        together with Duet.
+        spectrum with the mouth's formant envelope (F1 to F3) on top of it. The knobs
+        drive named DSP parameters, and the Map button prints those names under
+        them. I put it together with Duet.
       </p>
 
       <h2>Signal chain</h2>
@@ -127,7 +128,7 @@
 
       <h2>Two kinds of mouth</h2>
       <p>
-        <strong>Voice-driven.</strong> The page runs LPC on a microphone, a loaded
+        <strong>Voice LPC mode.</strong> The page runs LPC on a microphone, a loaded
         recording or a built-in demo whisper. Reflection coefficients come from
         autocorrelation and the Levinson-Durbin recursion, are clamped to
         <code>|k<sub>i</sub>| &lt; 1</code> and smoothed, then drive an all-pole
@@ -136,23 +137,24 @@
         leaks pitch harmonics into the fit, and a lower LPC order is steadier.
       </p>
       <p>
-        <strong>Vocal-tract model.</strong> Without a microphone, a 2-D pad blends
+        <strong>Tract XY mode.</strong> Without a microphone, a 2-D vowel pad blends
         17-section area functions for six vowels and feeds a Kelly-Lochbaum
-        waveguide of about 16.5 cm. A close-mouth key and an "auto wow" sweep are
-        included, and the tube can be injected at the throat or into the mouth.
+        waveguide of about 16.5 cm. A "Close lips" key (Space) and an "Auto wow" sweep are
+        included, and the carrier can enter at the glottis or mid-mouth.
       </p>
 
       <h2>Try it</h2>
       <ul>
-        <li>Press "Demo whisper", then hold <code>A</code> and <code>G</code>.</li>
-        <li>Switch to the pad tab and drag between vowels while holding a chord.</li>
+        <li>Press "Sound", click "Demo whisper", then play keys <code>A</code> to <code>K</code>.</li>
+        <li>Switch to "Tract XY" and drag between vowels while holding a chord.</li>
         <li>Wear headphones if you use a live microphone, to avoid feedback.</li>
       </ul>
 
       <h2>Limits</h2>
       <p>
         The driver and tube are simple behavioral models, and nothing in them is
-        fitted to measurements of a real unit. The page runs entirely in the browser:
+        fitted to measurements of a real unit, and a few controls are marked "planned"
+        because they are not wired to the DSP yet. The page runs entirely in the browser:
         audio is processed locally and the code makes no network requests other than
         loading a web font.
       </p>
