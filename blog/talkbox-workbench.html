@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zhenhao Li - A Talkbox Workbench in the Browser</title>
+<meta name="description" content="An in-browser talkbox: a synthesizer through a driver and tube model, shaped by your voice (LPC) or a vocal-tract model.">
+<meta name="google-site-verification" content="Lk9SQ0H0yC_mYkQyqBnwCYCuh4FDRKFr0xp4jOMrZMU" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="../content/assets/image/favicon-opamp.svg">
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<div class="page">
+  <aside class="sidebar">
+    <div class="avatar" aria-hidden="true">
+      <img src="../content/assets/image/ZhenhaoLi.jpg" alt="Zhenhao Li">
+    </div>
+
+    <div class="identity">
+      <h1 class="name">Zhenhao Li</h1>
+      <p class="role">
+        PhD Candidate<br>Analog &amp; Power IC Design<br><a href="https://www.ece.iastate.edu/">ECpE</a>, <a href="https://www.iastate.edu/">Iowa State University</a>
+      </p>
+    </div>
+
+    <nav>
+      <ul class="nav">
+        <li><a href="../index.html"><span>About</span></a></li>
+        <li><a href="../publications.html"><span>Publications</span></a></li>
+        <li><a href="../cv.html"><span>CV</span></a></li>
+        <li><a href="../teaching.html"><span>Teaching</span></a></li>
+        <li><a href="../news.html"><span>News</span></a></li>
+        <li><a href="../blog.html" aria-current="page"><span>Blog</span></a></li>
+      </ul>
+    </nav>
+
+    <div class="meta">
+      zhenhao <span style="opacity:.5">at</span> iastate.edu<br>
+      Ames, Iowa - USA
+    </div>
+  </aside>
+  <main class="main">
+    <span class="kicker">Project</span>
+    <h1 class="page-title">A Talkbox Workbench in the Browser</h1>
+
+    <div class="post-meta">
+      <span class="date">December 05, 2026</span>
+      <span>3 min read</span>
+      <ul class="tags">
+          <li class="tag">audio</li>
+          <li class="tag">DSP</li>
+          <li class="tag">web audio</li>
+          <li class="tag">tools</li>
+      </ul>
+    </div>
+
+    <article class="post-body">
+<p>
+        <strong>TLDR:</strong> A talkbox you can play in the browser: a synthesizer
+        passes through a driver and a tube, and a "mouth" shapes the result. The mouth
+        is either your own voice (LPC analysis) or a physical vocal-tract model driven
+        from a vowel pad.
+        <a href="../talkbox.html">Open the workbench</a>. The interface is in
+        Chinese; the controls follow ordinary synth conventions.
+      </p>
+
+      <h2>Why a workbench</h2>
+      <p>
+        A talkbox is a source-filter system with the player's mouth as the filter.
+        I wanted to see that filter, not only hear it, so the page draws the live
+        spectrum with the mouth's formant envelope (F1 to F3) on top of it. I put it
+        together with Duet.
+      </p>
+
+      <h2>Signal chain</h2>
+      <figure>
+        <svg viewBox="0 0 600 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Signal chain: synth, driver, tube, mouth, output">
+          <rect width="600" height="150" fill="#efe9d9"/>
+          <g font-family="Work Sans, sans-serif" font-size="13" fill="#3a3a3a" text-anchor="middle">
+            <rect x="14" y="28" width="116" height="50" fill="none" stroke="#5f6036" stroke-width="1.5"/>
+            <text x="72" y="49" font-weight="600">Synth</text>
+            <text x="72" y="67" font-size="11" fill="#6f6b60">saw / super / pulse</text>
+            <rect x="156" y="28" width="116" height="50" fill="none" stroke="#5f6036" stroke-width="1.5"/>
+            <text x="214" y="49" font-weight="600">Driver</text>
+            <text x="214" y="67" font-size="11" fill="#6f6b60">soft clip + EQ</text>
+            <rect x="298" y="28" width="116" height="50" fill="none" stroke="#5f6036" stroke-width="1.5"/>
+            <text x="356" y="49" font-weight="600">Tube</text>
+            <text x="356" y="67" font-size="11" fill="#6f6b60">delay + resonance</text>
+            <rect x="440" y="28" width="116" height="50" fill="none" stroke="#8b2a2a" stroke-width="1.5"/>
+            <text x="498" y="49" font-weight="600">Mouth</text>
+            <text x="498" y="67" font-size="11" fill="#6f6b60">LPC or vocal tract</text>
+          </g>
+          <g stroke="#6f6b60" stroke-width="1.5" fill="none">
+            <path d="M130 53 H156"/><path d="M272 53 H298"/><path d="M414 53 H440"/><path d="M556 53 H586"/>
+          </g>
+          <g font-family="JetBrains Mono, monospace" font-size="10" fill="#6f6b60" text-anchor="middle">
+            <text x="498" y="104">voice: autocorrelation + Levinson</text>
+            <text x="498" y="118">-&gt; all-pole lattice 1/A(z)</text>
+            <text x="498" y="136">pad: Kelly-Lochbaum waveguide</text>
+          </g>
+        </svg>
+        <figcaption>
+          <span class="num">Fig. 1</span>
+          Signal chain. The mouth stage has two interchangeable implementations.
+        </figcaption>
+      </figure>
+
+      <ul>
+        <li>
+          <strong>Synth:</strong> saw, three-oscillator super-saw, square, pulse and
+          triangle, band-limited with PolyBLEP. Eight voices, or mono with glide.
+        </li>
+        <li>
+          <strong>Driver:</strong> an asymmetric <code>tanh</code> soft clipper, then
+          a high-pass, a peaking filter near 1.6 kHz, and a low-pass.
+        </li>
+        <li>
+          <strong>Tube:</strong> a feedback delay line with inverted, low-passed
+          feedback. The inversion puts the resonances at odd multiples,
+          <code>f<sub>k</sub> = (2k+1)c/4L</code>, which is about 86 Hz, 257 Hz and
+          so on for the default 1 m.
+        </li>
+      </ul>
+
+      <h2>Two kinds of mouth</h2>
+      <p>
+        <strong>Voice-driven.</strong> The page runs LPC on a microphone, a loaded
+        recording or a built-in demo whisper. Reflection coefficients come from
+        autocorrelation and the Levinson-Durbin recursion, are clamped to
+        <code>|k<sub>i</sub>| &lt; 1</code> and smoothed, then drive an all-pole
+        lattice filter that the synth passes through. Whispering works best because
+        it has no pitch, so the filter sees only the mouth shape. Normal speech
+        leaks pitch harmonics into the fit, and a lower LPC order is steadier.
+      </p>
+      <p>
+        <strong>Vocal-tract model.</strong> Without a microphone, a 2-D pad blends
+        17-section area functions for six vowels and feeds a Kelly-Lochbaum
+        waveguide of about 16.5 cm. A close-mouth key and an "auto wow" sweep are
+        included, and the tube can be injected at the throat or into the mouth.
+      </p>
+
+      <h2>Try it</h2>
+      <ul>
+        <li>Press the "示范耳语" (demo whisper) button, then hold <code>A</code> and <code>G</code>.</li>
+        <li>Switch to the pad tab and drag between vowels while holding a chord.</li>
+        <li>Wear headphones if you use a live microphone, to avoid feedback.</li>
+      </ul>
+
+      <h2>Limits</h2>
+      <p>
+        The driver and tube are simple behavioral models, and nothing in them is
+        fitted to measurements of a real unit. The page runs entirely in the browser:
+        audio is processed locally and the code makes no network requests other than
+        loading a web font.
+      </p>
+      <a class="post-back" href="../blog.html">&larr; Back to blog</a>
+    </article>
+
+    <footer class="footer">
+      <span>&copy; 2026 Zhenhao Li</span>
+      <span>Last updated - December 05, 2026</span>
+    </footer>
+  </main>
+</div>
+<!-- Cloudflare Web Analytics -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "b4804a3db8874aaa8a86146f87605343"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</body>
+</html>

@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talkbox 实验台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a musician's bench instrument, terse labels, nothing decorative.
+   IDEA: the talkbox itself: a driver, a clear vinyl tube, and a mouth that shapes the sound.
+   PICTURE: live spectrum with the mouth's formant envelope, plus the tube profile it implies.
+   COLOUR and TYPE: off-white panel, ink, tomato-red signal, clear-tube teal; Archivo.
+   LAYOUT: mouth controls left, spectrum right, keyboard band, then the signal chain left to right. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f2ee,#131316);--pan:light-dark(#ffffff,#1d1d22);--ink:light-dark(#16161a,#ecebe6);--mut:light-dark(#5d5d66,#a3a3ad);--line:light-dark(#d9d7d0,#34343c);--acc:#f0472b;--tube:light-dark(#1f8f91,#4cc3c5);--key:light-dark(#fff,#2a2a31);--keyb:light-dark(#16161a,#0b0b0d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,40px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:17px;font-weight:800;margin:0 0 10px}
+.sub{color:var(--mut);margin:6px 0 0;max-width:68ch}
+.top{display:flex;gap:16px;align-items:end;justify-content:space-between;flex-wrap:wrap}
+button,select{font:inherit;font-size:15px;color:var(--ink);background:var(--pan);border:1.5px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,.pad:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.go{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:800;font-size:17px;padding:0 22px}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px}
+.card{background:var(--pan);border:1.5px solid var(--line);border-radius:16px;padding:16px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.fig{position:relative;min-height:300px}.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.tract{position:relative;height:110px;margin-top:10px}.tract>canvas{position:absolute;inset:0;width:100%;height:100%}
+.pad{position:relative;aspect-ratio:1.35;border-radius:12px;background:light-dark(#f6f5f1,#16161a);border:1.5px solid var(--line);touch-action:none;cursor:crosshair}
+.pad canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctl{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px 18px}
+.sl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:14px}
+.sl output{font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}
+.sl input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:26px}
+.chain{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.chain .card h2::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--acc);margin-right:8px;vertical-align:1px}
+.chain .card.tb h2::before{background:var(--tube)}
+.meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden;flex:1 1 120px}
+.meter i{display:block;height:100%;width:0;background:var(--tube);transition:width .08s}
+.hint{font-size:14px;color:var(--mut);margin:8px 0 0}
+.msg{font-size:14px;margin:8px 0 0;color:var(--acc)}
+.kb{position:relative;height:150px;user-select:none;touch-action:none}
+.kb div{position:absolute;top:0;border:1.5px solid var(--keyb);border-radius:0 0 7px 7px;display:flex;align-items:end;justify-content:center;font-size:12px;padding-bottom:6px;color:var(--mut)}
+.kb .w{background:var(--key);height:100%;z-index:1}
+.kb .b{background:var(--keyb);height:60%;z-index:2;color:#888}
+.kb .dn{background:var(--acc)!important;color:#fff}
+label.ck{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px}
+label.ck input{width:20px;height:20px;accent-color:var(--acc)}
+.drop{border:1.5px dashed var(--line);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--mut)}
+.drop.hot{border-color:var(--acc);color:var(--acc)}
+.gate{position:fixed;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);z-index:9;backdrop-filter:blur(3px)}
+.gate .card{max-width:440px;text-align:center}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;font-size:15px}
+.notes p{margin:0 0 8px}
+code{font-size:14px;overflow-wrap:anywhere}
+.hide{display:none!important}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.chain{grid-template-columns:repeat(2,minmax(0,1fr))}.notes{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.chain{grid-template-columns:minmax(0,1fr)}.fig{min-height:230px}}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+</head>
+<body>
+<div class="gate" id="gate"><div class="card">
+  <h2 style="font-size:22px">Talkbox 实验台</h2>
+  <p class="sub" style="margin:0 auto 14px">合成器的声音先过驱动器和管子，再被“嘴”塑形。嘴可以来自你的人声（LPC），也可以是物理声道模型。</p>
+  <button class="go" id="start">启动音频</button>
+  <p class="msg hide" id="startErr"></p>
+</div></div>
+
+<section class="band"><div class="wrap top">
+  <div><h1>Talkbox 实验台</h1>
+  <p class="sub">你弹音符，嘴决定音色：人声驱动时用 LPC 从你的声音里取出共振峰，套到合成器上；没有麦克风时用声道波导模型和嘴型面板。</p></div>
+  <div class="row"><button id="demo">示范乐句</button><button id="panic">全部停止</button></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap grid">
+  <div class="card">
+    <div class="tabs" role="tablist">
+      <button id="tVoice" class="on" role="tab">人声驱动（LPC）</button>
+      <button id="tPad" role="tab">嘴型面板（声道模型）</button>
+    </div>
+    <div id="voicePane">
+      <div class="row">
+        <button id="mic">麦克风</button>
+        <button id="whisper">示范耳语</button>
+        <label class="drop" id="drop" for="file">载入录音文件或拖到这里</label>
+        <input type="file" id="file" accept="audio/*" class="hide">
+      </div>
+      <p class="msg hide" id="micErr"></p>
+      <div class="row" style="margin-top:10px">
+        <button id="play" disabled>播放录音</button>
+        <label class="ck"><input type="checkbox" id="loop" checked>循环</label>
+        <span style="font-size:14px;color:var(--mut)" id="srcName">未选声源</span>
+      </div>
+      <div class="row" style="margin-top:6px"><span style="font-size:14px;color:var(--mut)">输入电平</span><div class="meter"><i id="inMeter"></i></div></div>
+      <div class="row" style="margin-top:12px">
+        <span style="font-size:14px">输入是</span>
+        <button id="kWhisper" class="on">耳语</button><button id="kSpeech">正常说话</button>
+      </div>
+      <div class="ctl" id="lpcCtl" style="margin-top:12px"></div>
+      <p class="hint">耳语最干净：没有基频，LPC 只看到嘴型。正常说话会把你的音高谐波带进滤波器，阶数调低一点更稳。</p>
+    </div>
+    <div id="padPane" class="hide">
+      <div class="pad" id="pad" tabindex="0" aria-label="嘴型面板"><canvas id="padC"></canvas></div>
+      <div class="row" style="margin-top:10px">
+        <button id="close">按住闭嘴（空格）</button>
+        <button id="wow">自动 wow</button>
+        <select id="inject" aria-label="声源注入点"><option value="glottis">管子接到喉部</option><option value="mouth">管子插进口腔（更像真 talkbox）</option></select>
+      </div>
+      <div class="ctl" id="padCtl" style="margin-top:10px"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">频谱和嘴的共振峰</h2><span id="fmt" style="font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums"></span></div>
+    <div class="fig" id="specF"><canvas id="spec"></canvas></div>
+    <div class="row" style="justify-content:space-between;margin-top:8px"><span style="font-size:14px;color:var(--mut)" id="tractLbl">等效声道：喉 → 唇</span><span style="font-size:14px;color:var(--mut)">输出</span></div>
+    <div class="row"><div class="tract" style="flex:1 1 260px"><canvas id="tract"></canvas></div><div class="meter" style="flex:0 0 90px"><i id="outMeter"></i></div></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap card">
+  <div class="row" style="justify-content:space-between;margin-bottom:10px">
+    <div class="row"><button id="octDn">八度 −</button><span id="oct" style="font-variant-numeric:tabular-nums">C3</span><button id="octUp">八度 +</button><label class="ck"><input type="checkbox" id="mono">单音 + 滑音</label></div>
+    <div class="row"><select id="preset" aria-label="预设"><option value="">预设</option><option value="funk">放克 lead：锯齿单音滑音</option><option value="pad">和弦铺底：超级锯齿</option><option value="clean">干净：关管子、低驱动</option><option value="square">方波机器人</option></select><span id="midi" style="font-size:14px;color:var(--mut)"></span></div>
+  </div>
+  <div class="kb" id="kb"></div>
+  <p class="hint">电脑键盘：A W S E D F T G Y H U J K O L P ; 是两个八度，Z / X 换八度。也能用 MIDI 键盘（浏览器允许时）。</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap chain">
+  <div class="card"><h2>声源</h2><div class="row" style="margin-bottom:8px"><select id="wave" aria-label="波形"><option value="saw">锯齿</option><option value="super">超级锯齿</option><option value="square">方波</option><option value="pulse">脉冲</option><option value="tri">三角</option></select></div><div class="ctl" id="srcCtl"></div></div>
+  <div class="card"><h2>驱动器</h2><div class="ctl" id="drvCtl"></div></div>
+  <div class="card tb"><h2>管子</h2><label class="ck"><input type="checkbox" id="tubeOn" checked>打开管子共振</label><div class="ctl" id="tubeCtl"></div></div>
+  <div class="card"><h2>输出</h2><div class="ctl" id="outCtl"></div></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap notes">
+  <div><h2>先试这个</h2><p>点“示范耳语”，再按住 A 和 G（或点“示范乐句”）。你会听到合成器在说 a、i、u、wow。然后换成你自己的耳语录音。</p></div>
+  <div><h2>信号链</h2><p>合成器 → 驱动器（不对称软削波 + 带通）→ 管子（单程延迟 + 奇次谐振）→ 嘴（LPC 格型全极点滤波，或 Kelly-Lochbaum 声道）→ 输出。</p></div>
+  <div><h2>人声驱动的原理</h2><p>每 ¼ 帧对输入做自相关和 Levinson 递推，得到反射系数 k<sub>i</sub>，用格型结构 1/A(z) 滤合成器。|k<sub>i</sub>|&lt;1 就保证稳定，所以系数可以平滑插值。</p></div>
+</div></section>
+
+<script type="text/plain" id="wkSrc">// Talkbox AudioWorklet: synth carrier -> driver -> tube -> mouth filter (LPC from voice, or Kelly-Lochbaum tract)
+const TWO_PI = 2 * Math.PI;
+function blep(t, dt) {
+  if (t < dt) { t /= dt; return t + t - t * t - 1; }
+  if (t > 1 - dt) { t = (t - 1) / dt; return t * t + t + t + 1; }
+  return 0;
+}
+class Biquad {
+  constructor() { this.b0 = 1; this.b1 = 0; this.b2 = 0; this.a1 = 0; this.a2 = 0; this.z1 = 0; this.z2 = 0; }
+  set(type, f, q, gainDb, sr) {
+    const w = TWO_PI * Math.min(f, sr * 0.45) / sr, c = Math.cos(w), s = Math.sin(w), al = s / (2 * q);
+    let b0, b1, b2, a0, a1, a2;
+    if (type === 'lp') { b0 = (1 - c) / 2; b1 = 1 - c; b2 = b0; a0 = 1 + al; a1 = -2 * c; a2 = 1 - al; }
+    else if (type === 'hp') { b0 = (1 + c) / 2; b1 = -(1 + c); b2 = b0; a0 = 1 + al; a1 = -2 * c; a2 = 1 - al; }
+    else { const A = Math.pow(10, gainDb / 40); b0 = 1 + al * A; b1 = -2 * c; b2 = 1 - al * A; a0 = 1 + al / A; a1 = -2 * c; a2 = 1 - al / A; }
+    this.b0 = b0 / a0; this.b1 = b1 / a0; this.b2 = b2 / a0; this.a1 = a1 / a0; this.a2 = a2 / a0;
+  }
+  run(x) { const y = this.b0 * x + this.z1; this.z1 = this.b1 * x - this.a1 * y + this.z2; this.z2 = this.b2 * x - this.a2 * y; return y; }
+}
+
+class Talkbox extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    const sr = this.sr = sampleRate;
+    this.p = {
+      mode: 'voice', wave: 'saw', pw: 0.5, detune: 12, noise: 0, attack: 0.005, release: 0.12, mono: false, glide: 0.06,
+      drive: 2.5, asym: 0.2, drvLo: 220, drvHi: 5000, honk: 5,
+      tubeOn: true, tubeLen: 1.0, tubeFb: 0.55, tubeDamp: 0.35,
+      order: 36, frame: 1024, preemph: 0.2, follow: 1, gate: -60, lpcGain: 1,
+      inject: 'glottis', glotR: 0.8, lipR: -0.85, smooth: 0.03, radiation: 0.6,
+      leak: 0.02, monitor: 0, out: 0.5, lipClose: 0
+    };
+    // voices
+    this.voices = [];
+    for (let i = 0; i < 8; i++) this.voices.push({ note: -1, f: 0, ft: 0, ph: [0, 0.33, 0.67], env: 0, gate: 0, age: 0 });
+    this.stack = []; this.ageC = 0;
+    // driver
+    this.hp = new Biquad(); this.pk = new Biquad(); this.lp = new Biquad(); this.setDriver();
+    // tube
+    this.TB = 8192; this.tx = new Float32Array(this.TB); this.ty = new Float32Array(this.TB); this.ti = 0; this.tlp = 0;
+    // KL tract: 2 steps per sample, ~16.5 cm
+    const N = this.N = Math.max(24, Math.round(0.165 * 2 * sr / 343));
+    this.A = new Float32Array(N).fill(3); this.At = new Float32Array(N).fill(3);
+    this.k = new Float32Array(N + 1); this.R = new Float32Array(N); this.L = new Float32Array(N);
+    this.jR = new Float32Array(N + 1); this.jL = new Float32Array(N + 1);
+    this.calcK();
+    // LPC analysis
+    this.MAXO = 64; this.FMAX = 4096;
+    this.ibuf = new Float32Array(this.FMAX); this.iw = 0; this.hopC = 0; this.prevIn = 0;
+    this.kc = new Float64Array(this.MAXO + 1); this.kt = new Float64Array(this.MAXO + 1); this.ks = new Float64Array(this.MAXO + 1);
+    this.lb = new Float64Array(this.MAXO + 1);
+    this.tmpA = new Float64Array(this.MAXO + 1); this.frA = new Float64Array(this.FMAX); this.rA = new Float64Array(this.MAXO + 1);
+    this.aA = new Float64Array(this.MAXO + 1); this.kkA = new Float64Array(this.MAXO + 1);
+    this.g = 0; this.gt = 0; this.gs = 0;
+    this.win = null; this.mkWin();
+    this.dc1 = 0; this.dc2 = 0; this.radPrev = 0; this.inLevel = 0; this.outLevel = 0; this.msgC = 0;
+    this.port.onmessage = e => this.onMsg(e.data);
+  }
+  mkWin() { const n = this.p.frame; this.win = new Float32Array(n); for (let i = 0; i < n; i++) this.win[i] = 0.5 - 0.5 * Math.cos(TWO_PI * i / (n - 1)); }
+  setDriver() { const p = this.p, sr = this.sr; this.hp.set('hp', p.drvLo, 0.707, 0, sr); this.pk.set('pk', 1600, 1.2, p.honk, sr); this.lp.set('lp', p.drvHi, 0.707, 0, sr); }
+  onMsg(d) {
+    if (d.type === 'on') this.noteOn(d.note, d.vel ?? 1);
+    else if (d.type === 'off') this.noteOff(d.note);
+    else if (d.type === 'panic') { this.voices.forEach(v => { v.gate = 0; v.note = -1; }); this.stack = []; }
+    else if (d.type === 'areas') { this.At.set(d.areas.subarray ? d.areas : Float32Array.from(d.areas)); }
+    else if (d.type === 'param') {
+      Object.assign(this.p, d.params);
+      if ('drvLo' in d.params || 'drvHi' in d.params || 'honk' in d.params) this.setDriver();
+      if ('frame' in d.params) this.mkWin();
+    }
+  }
+  noteOn(n, vel) {
+    const f = 440 * Math.pow(2, (n - 69) / 12);
+    if (this.p.mono) {
+      this.stack = this.stack.filter(x => x !== n); this.stack.push(n);
+      const v = this.voices[0], legato = v.gate > 0;
+      v.note = n; v.ft = f; if (!legato || this.p.glide <= 0) v.f = f; v.gate = vel;
+      return;
+    }
+    let v = this.voices.find(x => x.note === n) || this.voices.find(x => x.gate === 0 && x.env < 1e-4);
+    if (!v) v = this.voices.reduce((a, b) => (a.age < b.age ? a : b));
+    v.note = n; v.f = v.ft = f; v.gate = vel; v.age = ++this.ageC;
+  }
+  noteOff(n) {
+    if (this.p.mono) {
+      this.stack = this.stack.filter(x => x !== n);
+      const v = this.voices[0];
+      if (this.stack.length) { const m = this.stack[this.stack.length - 1]; v.note = m; v.ft = 440 * Math.pow(2, (m - 69) / 12); }
+      else if (v.note === n) v.gate = 0;
+      return;
+    }
+    for (const v of this.voices) if (v.note === n) v.gate = 0;
+  }
+  osc(v, dt) {
+    const p = this.p; let s = 0;
+    if (p.wave === 'super') {
+      const det = this.det || (this.det = [1, 1, 1]); det[1] = Math.pow(2, p.detune / 1200); det[2] = 1 / det[1];
+      for (let j = 0; j < 3; j++) { const d = dt * det[j]; let t = v.ph[j]; s += (2 * t - 1 - blep(t, d)) * 0.45; t += d; v.ph[j] = t - Math.floor(t); }
+      return s;
+    }
+    let t = v.ph[0];
+    if (p.wave === 'saw') s = 2 * t - 1 - blep(t, dt);
+    else if (p.wave === 'square' || p.wave === 'pulse') {
+      const w = p.wave === 'square' ? 0.5 : p.pw;
+      s = (t < w ? 1 : -1) + blep(t, dt) - blep((t - w + 1) % 1, dt); s *= 0.8;
+    } else s = (t < 0.5 ? 4 * t - 1 : 3 - 4 * t);
+    t += dt; v.ph[0] = t - Math.floor(t);
+    return s;
+  }
+  calcK() { const A = this.A, N = this.N, k = this.k; for (let i = 1; i < N; i++) k[i] = (A[i - 1] - A[i]) / (A[i - 1] + A[i] + 1e-9); }
+  tractStep(x) {
+    const N = this.N, k = this.k, R = this.R, L = this.L, jR = this.jR, jL = this.jL, p = this.p;
+    const mouthInj = p.inject === 'mouth', ji = Math.round(N * 0.55);
+    jR[0] = L[0] * (mouthInj ? 0.95 : p.glotR) + (mouthInj ? 0 : x);
+    const lc = Math.max(0, Math.min(1, p.lipClose));
+    jL[N] = R[N - 1] * (p.lipR * (1 - lc) - lc * 0.98);
+    for (let i = 1; i < N; i++) { const w = k[i] * (R[i - 1] + L[i]); jR[i] = R[i - 1] - w; jL[i] = L[i] + w; }
+    if (mouthInj) { jR[ji] += 0.5 * x; jL[ji] += 0.5 * x; }
+    for (let i = 0; i < N; i++) { R[i] = jR[i] * 0.999; L[i] = jL[i + 1] * 0.999; }
+    return R[N - 1] * (1 - lc);
+  }
+  levinson(r, ord, a, kOut) {
+    let E = r[0]; a.fill(0); a[0] = 1;
+    const tmp = this.tmpA;
+    for (let i = 1; i <= ord; i++) {
+      let acc = r[i]; for (let j = 1; j < i; j++) acc += a[j] * r[i - j];
+      const ki = -acc / E; kOut[i] = ki;
+      tmp.set(a);
+      for (let j = 1; j < i; j++) a[j] = tmp[j] + ki * tmp[i - j];
+      a[i] = ki; E *= (1 - ki * ki);
+      if (E <= 0) { for (let j = i + 1; j <= ord; j++) kOut[j] = 0; E = 1e-12; break; }
+    }
+    return E;
+  }
+  analyze() {
+    const p = this.p, n = p.frame, ord = Math.min(p.order, this.MAXO), buf = this.ibuf, w = this.win;
+    const fr = this.frA; let start = (this.iw - n + this.FMAX) % this.FMAX;
+    let en = 0;
+    for (let i = 0; i < n; i++) { const v = buf[(start + i) % this.FMAX] * w[i]; fr[i] = v; en += v * v; }
+    const r = this.rA; r.fill(0);
+    for (let l = 0; l <= ord; l++) { let s = 0; for (let i = l; i < n; i++) s += fr[i] * fr[i - l]; r[l] = s; }
+    const rms = Math.sqrt(en / (n * 0.375));
+    const db = 20 * Math.log10(rms + 1e-9);
+    this.inLevel = db;
+    if (r[0] < 1e-10) { this.kt.fill(0); this.gt = 0; return; }
+    r[0] *= 1.0001; // white-noise correction / lag window
+    for (let l = 1; l <= ord; l++) { const g = 2 * Math.PI * 60 * l / this.sr; r[l] *= Math.exp(-0.5 * g * g); }
+    const a = this.aA, kk = this.kkA; kk.fill(0);
+    const E = this.levinson(r, ord, a, kk);
+    for (let i = 1; i <= this.MAXO; i++) this.kt[i] = i <= ord ? Math.max(-0.995, Math.min(0.995, kk[i])) : 0;
+    // gain: prediction-error rms relative to frame -> excitation level that reproduces input loudness
+    const errRms = Math.sqrt(E / (n * 0.375));
+    const gateOpen = db > p.gate ? 1 : 0;
+    const follow = p.follow;
+    this.gt = gateOpen * (follow * errRms * 12 + (1 - follow) * Math.sqrt(E / r[0]) * 2.0);
+    this.lastA = a; this.lastOrd = ord;
+  }
+  lattice(x) {
+    const ord = Math.min(this.p.order, this.MAXO), k = this.ks, b = this.lb;
+    let f = x;
+    for (let i = ord; i >= 1; i--) { f -= k[i] * b[i - 1]; b[i] = b[i - 1] + k[i] * f; }
+    b[0] = f;
+    return f;
+  }
+  process(inputs, outputs) {
+    const out = outputs[0][0], out2 = outputs[0][1], inp = inputs[0] && inputs[0][0];
+    const p = this.p, sr = this.sr, n = out.length;
+    // smooth tract areas per block
+    if (p.mode === 'pad') {
+      const a = 1 - Math.exp(-n / sr / Math.max(0.002, p.smooth));
+      for (let i = 0; i < this.N; i++) this.A[i] += (this.At[i] - this.A[i]) * a;
+      this.calcK();
+    }
+    const atk = 1 - Math.exp(-1 / (sr * Math.max(0.001, p.attack))), rel = 1 - Math.exp(-1 / (sr * Math.max(0.005, p.release)));
+    const gl = p.glide > 0 ? 1 - Math.exp(-1 / (sr * p.glide)) : 1;
+    const dSamp = Math.min(this.TB / 2 - 2, p.tubeLen / 343 * sr), fb = -p.tubeFb, damp = p.tubeDamp;
+    const hop = p.frame >> 2, ord = Math.min(p.order, this.MAXO);
+    const kSm = 1 - Math.exp(-1 / (sr * 0.006));
+    const drv = p.drive, asymT = Math.tanh(p.asym), dNorm = 1 / Math.tanh(Math.max(0.5, drv) * 0.8);
+    let lvl = this.outLevel;
+    for (let s = 0; s < n; s++) {
+      // carrier
+      let c = 0;
+      const nv = p.mono ? 1 : 8;
+      for (let vi = 0; vi < nv; vi++) {
+        const v = this.voices[vi];
+        if (v.gate === 0 && v.env < 1e-5) continue;
+        v.env += ((v.gate > 0 ? v.gate : 0) - v.env) * (v.gate > 0 ? atk : rel);
+        v.f += (v.ft - v.f) * gl;
+        c += this.osc(v, v.f / sr) * v.env;
+      }
+      if (p.noise > 0) c += (Math.random() * 2 - 1) * p.noise * 0.5 * (c !== 0 ? 1 : 0);
+      c *= 0.3;
+      // driver: asymmetric soft clip + band-limited response
+      let d = (Math.tanh(drv * c + p.asym) - asymT) * dNorm;
+      d = this.lp.run(this.pk.run(this.hp.run(d)));
+      // tube: one-way delay + odd-harmonic (closed/open) round trip with wall loss
+      let t = d;
+      if (p.tubeOn) {
+        this.tx[this.ti] = d;
+        let pos = this.ti - dSamp + this.TB, i0 = Math.floor(pos), fr = pos - i0;
+        const xd = this.tx[i0 % this.TB] * (1 - fr) + this.tx[(i0 + 1) % this.TB] * fr;
+        pos = this.ti - 2 * dSamp + this.TB; i0 = Math.floor(pos); fr = pos - i0;
+        const yd = this.ty[i0 % this.TB] * (1 - fr) + this.ty[(i0 + 1) % this.TB] * fr;
+        this.tlp += (yd - this.tlp) * (1 - damp);
+        t = xd + fb * this.tlp;
+        this.ty[this.ti] = t;
+        this.ti = (this.ti + 1) % this.TB;
+      }
+      // mouth filter
+      let y = 0;
+      const vin = inp ? inp[s] : 0;
+      if (p.mode === 'voice') {
+        // analysis buffer (pre-emphasized)
+        this.ibuf[this.iw] = vin - p.preemph * this.prevIn; this.prevIn = vin;
+        this.iw = (this.iw + 1) % this.FMAX;
+        if (++this.hopC >= hop) { this.hopC = 0; this.analyze(); }
+        for (let i = 1; i <= ord; i++) this.ks[i] += (this.kt[i] - this.ks[i]) * kSm;
+        this.gs += (this.gt - this.gs) * kSm;
+        y = this.lattice(t * this.gs) * p.lpcGain;
+        if (!(y === y) || Math.abs(y) > 1e4) { this.lb.fill(0); y = 0; }
+      } else {
+        y = 0.5 * (this.tractStep(t) + this.tractStep(t));
+        const r = y - p.radiation * this.radPrev; this.radPrev = y; y = r * 1.6;
+      }
+      y += p.leak * t + p.monitor * vin;
+      // DC block
+      const dc = y - this.dc1 + 0.995 * this.dc2; this.dc1 = y; this.dc2 = dc;
+      let o = Math.tanh(dc * p.out * 1.5);
+      out[s] = o; if (out2) out2[s] = o;
+      const ao = Math.abs(o); lvl = ao > lvl ? ao : lvl * 0.9995;
+    }
+    this.outLevel = lvl;
+    if (++this.msgC >= 12) {
+      this.msgC = 0;
+      const msg = { type: 'meter', out: lvl, inDb: this.inLevel };
+      if (p.mode === 'voice' && this.lastA) { msg.a = Array.from(this.lastA.subarray(0, this.lastOrd + 1)); msg.k = Array.from(this.kt.subarray(1, this.lastOrd + 1)); msg.g = this.gt; }
+      this.port.postMessage(msg);
+    }
+    return true;
+  }
+}
+registerProcessor('talkbox', Talkbox);
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+let ctx, node, an, voiceSrc = null, fileBuf = null, fileNode = null, micStream = null, mode = 'voice';
+const send = (m) => node && node.port.postMessage(m);
+const P = {};
+const setP = (k, v) => { P[k] = v; send({ type: 'param', params: { [k]: v } }); };
+
+// ---------- vowels: area functions (cm^2), 17 points glottis -> lips ----------
+const V = {
+  i: [0.8,2.5,5.0,7.0,8.0,8.0,7.0,5.5,3.5,1.8,0.8,0.4,0.35,0.5,1.0,1.8,2.5],
+  e: [0.8,2.0,3.5,4.5,5.0,5.0,4.5,4.0,3.0,2.0,1.3,1.0,1.0,1.4,2.0,2.8,3.2],
+  a: [0.6,0.5,0.6,0.7,0.6,0.5,0.6,0.9,1.5,2.5,3.8,5.0,6.0,6.5,6.5,5.5,4.0],
+  o: [0.7,1.4,1.6,1.6,1.4,1.0,0.8,0.9,1.4,2.4,3.6,4.8,5.4,5.4,4.0,1.6,0.5],
+  u: [0.8,2.5,4.0,4.5,4.0,3.0,2.0,1.2,0.6,0.4,0.6,1.5,3.0,4.5,5.0,2.0,0.35],
+  'ə': Array(17).fill(3)
+};
+const VP = { i: [0.1, 0.1], e: [0.2, 0.45], a: [0.5, 0.92], o: [0.86, 0.48], u: [0.9, 0.1], 'ə': [0.5, 0.5] };
+let padXY = [0.5, 0.9], lipRound = 1, profile = V.a.slice(), envPad = null, envVoice = null, demoT = null;
+function blend(x, y) {
+  const w = {}; let ws = 0;
+  for (const k in VP) { const d = Math.hypot(x - VP[k][0], (y - VP[k][1]) * 0.9); const wi = 1 / Math.pow(d + 0.02, 3); w[k] = wi; ws += wi; }
+  const out = new Array(17).fill(0);
+  for (const k in VP) for (let i = 0; i < 17; i++) out[i] += (w[k] / ws) * Math.log(V[k][i]);
+  const p = out.map(Math.exp);
+  p[15] *= Math.sqrt(lipRound); p[16] *= lipRound;
+  return p;
+}
+function resample(p, N) { const o = new Float32Array(N); for (let i = 0; i < N; i++) { const x = i / (N - 1) * (p.length - 1), i0 = Math.floor(x), f = x - i0; o[i] = p[i0] * (1 - f) + p[Math.min(i0 + 1, p.length - 1)] * f; } return o; }
+let tractN = 46;
+function pushProfile() { profile = blend(padXY[0], padXY[1]); send({ type: 'areas', areas: resample(profile, tractN) }); envPad = chainEnv(profile); drawPad(); drawTract(profile, '声道面积（喉 → 唇）'); }
+
+// chain-matrix envelope of a lossless tube, lips open (P=0): H = 1/K22
+const FREQS = []; for (let f = 60; f <= 5000; f *= 1.012) FREQS.push(f);
+function chainEnv(prof) {
+  const c = 343, N = prof.length, l = 0.165 / N, out = new Float32Array(FREQS.length);
+  FREQS.forEach((f, j) => {
+    const kk = 2 * Math.PI * f / c; let m00r = 1, m00i = 0, m01r = 0, m01i = 0, m10r = 0, m10i = 0, m11r = 1, m11i = 0;
+    for (let i = 0; i < N; i++) {
+      const Z = 1 / prof[i], cs = Math.cos(kk * l), sn = Math.sin(kk * l), a = cs, bI = Z * sn, cI = sn / Z, d = cs;
+      const n00r = m00r * a - m01i * cI, n00i = m00i * a + m01r * cI;
+      const n01r = -m00i * bI + m01r * d, n01i = m00r * bI + m01i * d;
+      const n10r = m10r * a - m11i * cI, n10i = m10i * a + m11r * cI;
+      const n11r = -m10i * bI + m11r * d, n11i = m10r * bI + m11i * d;
+      m00r = n00r; m00i = n00i; m01r = n01r; m01i = n01i; m10r = n10r; m10i = n10i; m11r = n11r; m11i = n11i;
+    }
+    const damp = 0.02 + f / 40000;
+    out[j] = -10 * Math.log10(m11r * m11r + m11i * m11i + damp * damp);
+  });
+  return out;
+}
+function lpcEnv(a, sr) {
+  const out = new Float32Array(FREQS.length);
+  FREQS.forEach((f, j) => { let re = 0, im = 0; const w = 2 * Math.PI * f / sr; for (let i = 0; i < a.length; i++) { re += a[i] * Math.cos(w * i); im -= a[i] * Math.sin(w * i); } out[j] = -10 * Math.log10(re * re + im * im + 1e-12); });
+  return out;
+}
+function peaks(env) { const p = []; for (let j = 2; j < env.length - 2 && p.length < 3; j++) if (env[j] > env[j - 1] && env[j] >= env[j + 1] && env[j] > env[j - 2] && env[j] >= env[j + 2] && FREQS[j] > 150) p.push([FREQS[j], env[j]]); return p; }
+
+// ---------- canvases ----------
+function fit(cv) { const r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1; if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); } const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return [g, r.width, r.height]; }
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function drawPad() {
+  const [g, W, H] = fit($('padC')); g.clearRect(0, 0, W, H);
+  g.strokeStyle = css('--line'); g.lineWidth = 1.5; g.beginPath();
+  g.moveTo(W * 0.06, H * 0.06); g.lineTo(W * 0.94, H * 0.06); g.lineTo(W * 0.94, H * 0.94); g.lineTo(W * 0.32, H * 0.94); g.closePath(); g.stroke();
+  g.font = '800 20px Archivo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const k in VP) { g.fillStyle = css('--mut'); g.fillText(k, VP[k][0] * W, VP[k][1] * H); }
+  g.font = '12px Archivo, sans-serif'; g.fillStyle = css('--mut'); g.textAlign = 'left'; g.fillText('前 · 闭', 8, 14); g.textAlign = 'right'; g.fillText('后 · 开', W - 8, H - 10);
+  const x = padXY[0] * W, y = padXY[1] * H;
+  g.fillStyle = css('--acc'); g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill();
+}
+function drawTract(prof, label) {
+  const [g, W, H] = fit($('tract')); g.clearRect(0, 0, W, H);
+  if (!prof || !prof.length) return;
+  $('tractLbl').textContent = label;
+  const mx = Math.max(...prof.map(a => Math.sqrt(a))) || 1, n = prof.length;
+  g.fillStyle = css('--tube'); g.globalAlpha = 0.25; g.beginPath();
+  const pts = prof.map((a, i) => [i / (n - 1) * W, Math.sqrt(a) / mx * (H / 2 - 4)]);
+  g.moveTo(0, H / 2 - pts[0][1]); pts.forEach(p => g.lineTo(p[0], H / 2 - p[1])); for (let i = n - 1; i >= 0; i--) g.lineTo(pts[i][0], H / 2 + pts[i][1]); g.closePath(); g.fill();
+  g.globalAlpha = 1; g.strokeStyle = css('--tube'); g.lineWidth = 2; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], H / 2 - p[1]) : g.moveTo(p[0], H / 2 - p[1])); g.stroke();
+  g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], H / 2 + p[1]) : g.moveTo(p[0], H / 2 + p[1])); g.stroke();
+}
+const fx = (f, W) => Math.log(f / 60) / Math.log(5000 / 60) * W;
+let specBuf = null;
+function drawSpec() {
+  const [g, W, H] = fit($('spec')); g.clearRect(0, 0, W, H);
+  g.strokeStyle = css('--line'); g.fillStyle = css('--mut'); g.font = '12px Archivo, sans-serif'; g.lineWidth = 1;
+  for (const f of [100, 200, 500, 1000, 2000, 5000]) { const x = fx(f, W); g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H - 18); g.stroke(); if (W > 360 || f !== 200) g.fillText(f >= 1000 ? f / 1000 + 'k' : f, Math.min(x + 3, W - 24), H - 4); }
+  if (an) {
+    if (!specBuf) specBuf = new Float32Array(an.frequencyBinCount);
+    an.getFloatFrequencyData(specBuf);
+    const sr = ctx.sampleRate, bw = sr / an.fftSize;
+    g.strokeStyle = css('--ink'); g.globalAlpha = 0.55; g.lineWidth = 1.2; g.beginPath(); let started = false;
+    for (let x = 0; x < W; x += 1.5) {
+      const f = 60 * Math.pow(5000 / 60, x / W), b = Math.round(f / bw), db = specBuf[b] ?? -140;
+      const y = (H - 18) * (1 - (Math.max(-110, db) + 110) / 100);
+      started ? g.lineTo(x, y) : (g.moveTo(x, y), started = true);
+    }
+    g.stroke(); g.globalAlpha = 1;
+  }
+  const env = mode === 'voice' ? envVoice : envPad;
+  if (env) {
+    const mx = Math.max(...env), top = 14, span = 50;
+    g.strokeStyle = css('--acc'); g.lineWidth = 3; g.beginPath();
+    for (let j = 0; j < env.length; j++) { const x = fx(FREQS[j], W), y = top + (mx - env[j]) / span * (H - 40); j ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.stroke();
+    const pk = peaks(env); g.fillStyle = css('--acc'); g.font = '800 13px Archivo, sans-serif'; g.textAlign = 'center';
+    pk.forEach((p, i) => { const x = fx(p[0], W), y = top + (mx - p[1]) / span * (H - 40); g.fillText('F' + (i + 1), Math.max(14, Math.min(W - 14, x)), Math.max(12, y - 8)); });
+    g.textAlign = 'left';
+    $('fmt').textContent = pk.map((p, i) => 'F' + (i + 1) + ' ' + Math.round(p[0])).join(' · ');
+  } else $('fmt').textContent = '';
+}
+function loop() { drawSpec(); requestAnimationFrame(loop); }
+
+// ---------- sliders ----------
+const SL = {
+  lpcCtl: [['order', 'LPC 阶数', 8, 60, 1, 36, ''], ['frame', '帧长', 512, 4096, 512, 1024, ' 点'], ['preemph', '预加重', 0, 0.98, 0.01, 0.2, ''], ['gate', '噪声门', -90, -20, 1, -60, ' dB'], ['follow', '音量跟随', 0, 1, 0.01, 1, ''], ['monitor', '原声监听', 0, 1, 0.01, 0, '']],
+  padCtl: [['lipRound', '圆唇（小 = 更圆）', 0.1, 1.5, 0.01, 1, ''], ['smooth', '嘴型过渡', 0.005, 0.2, 0.005, 0.03, ' s'], ['glotR', '喉端反射', 0, 0.99, 0.01, 0.8, ''], ['radiation', '唇辐射', 0, 0.95, 0.01, 0.6, '']],
+  srcCtl: [['pw', '脉宽', 0.05, 0.95, 0.01, 0.5, ''], ['detune', '失谐', 0, 40, 1, 12, ' 音分'], ['noise', '气声', 0, 1, 0.01, 0, ''], ['attack', '起音', 0.001, 0.5, 0.001, 0.005, ' s'], ['release', '释放', 0.01, 1.5, 0.01, 0.12, ' s'], ['glide', '滑音时间', 0, 0.4, 0.005, 0.06, ' s']],
+  drvCtl: [['drive', '驱动', 0.5, 12, 0.1, 2.5, ''], ['asym', '不对称', 0, 0.8, 0.01, 0.2, ''], ['drvLo', '低切', 40, 800, 5, 220, ' Hz'], ['drvHi', '高切', 1500, 12000, 50, 5000, ' Hz'], ['honk', '号角峰 1.6k', -6, 12, 0.5, 5, ' dB']],
+  tubeCtl: [['tubeLen', '管长', 0.2, 2.5, 0.01, 1.0, ' m'], ['tubeFb', '共振强度', 0, 0.9, 0.01, 0.55, ''], ['tubeDamp', '管壁损耗', 0, 0.9, 0.01, 0.35, '']],
+  outCtl: [['leak', '管子漏音', 0, 0.3, 0.005, 0.02, ''], ['out', '输出音量', 0.05, 1.5, 0.01, 0.5, '']]
+};
+const fmtV = (v, st, u) => (st >= 1 ? Math.round(v) : st >= 0.1 ? v.toFixed(1) : st >= 0.01 ? v.toFixed(2) : v.toFixed(3)) + u;
+for (const id in SL) $(id).innerHTML = SL[id].map(([k, lab, mn, mx, st, df, u]) => `<label class="sl"><span>${lab}</span><output id="o_${k}">${fmtV(df, st, u)}</output><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${st}" value="${df}"></label>`).join('');
+for (const id in SL) for (const [k, , , , st, df, u] of SL[id]) {
+  P[k] = df;
+  $('s_' + k).addEventListener('input', e => { const v = +e.target.value; $('o_' + k).textContent = fmtV(v, st, u); if (k === 'lipRound') { lipRound = v; pushProfile(); } else setP(k, v); });
+}
+function setSlider(k, v) { const s = $('s_' + k); if (!s) return; s.value = v; s.dispatchEvent(new Event('input')); }
+
+// ---------- audio ----------
+async function start() {
+  ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+  if (!ctx.audioWorklet) throw new Error('这个浏览器不支持 AudioWorklet');
+  const src = $('wkSrc').textContent;
+  const tries = [() => URL.createObjectURL(new Blob([src], { type: 'application/javascript' })), () => 'data:application/javascript;base64,' + btoa(unescape(encodeURIComponent(src))), () => 'tb-worklet.js'];
+  let ok = false, lastErr;
+  for (const t of tries) { try { await ctx.audioWorklet.addModule(t()); ok = true; break; } catch (e) { lastErr = e; } }
+  if (!ok) throw lastErr;
+  node = new AudioWorkletNode(ctx, 'talkbox', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] });
+  an = ctx.createAnalyser(); an.fftSize = 8192; an.smoothingTimeConstant = 0.6;
+  node.connect(an); an.connect(ctx.destination);
+  tractN = Math.max(24, Math.round(0.165 * 2 * ctx.sampleRate / 343));
+  send({ type: 'param', params: Object.assign({}, P, { mode, wave: $('wave').value, mono: $('mono').checked, tubeOn: $('tubeOn').checked, inject: $('inject').value }) });
+  node.port.onmessage = e => {
+    const d = e.data; if (d.type !== 'meter') return;
+    $('outMeter').style.width = Math.min(100, d.out * 100) + '%';
+    $('inMeter').style.width = Math.max(0, Math.min(100, (d.inDb + 70) / 70 * 100)) + '%';
+    if (mode === 'voice' && d.a) {
+      envVoice = d.g > 0 ? lpcEnv(d.a, ctx.sampleRate) : null;
+      if (d.k && d.g > 0) { // Wakita: reflection coefficients -> area ratios, lips at k1
+        const ar = [1]; for (let i = 0; i < d.k.length; i++) ar.push(ar[i] * (1 - d.k[i]) / (1 + d.k[i]));
+        const lg = ar.map(Math.log), m = lg.reduce((a, b) => a + b, 0) / lg.length;
+        drawTract(lg.map(v => Math.exp(Math.max(-3, Math.min(3, v - m)))).reverse(), '由反射系数推算的等效管道（示意，喉 → 唇）');
+      }
+    }
+  };
+  pushProfile();
+  setupMidi();
+  $('gate').classList.add('hide');
+  requestAnimationFrame(loop);
+}
+$('start').onclick = () => start().catch(e => { const m = $('startErr'); m.textContent = '音频没启动：' + (e.message || e); m.classList.remove('hide'); });
+
+function stopVoiceSrc() { if (fileNode) { try { fileNode.stop(); } catch (e) {} fileNode.disconnect(); fileNode = null; } if (voiceSrc) { voiceSrc.disconnect(); voiceSrc = null; } $('play').textContent = '播放录音'; }
+function playBuf() {
+  stopVoiceSrc(); if (!fileBuf) return;
+  fileNode = ctx.createBufferSource(); fileNode.buffer = fileBuf; fileNode.loop = $('loop').checked; fileNode.connect(node); fileNode.start();
+  fileNode.onended = () => { if (fileNode && !fileNode.loop) { $('play').textContent = '播放录音'; fileNode = null; } };
+  $('play').textContent = '停止录音';
+}
+$('play').onclick = () => { if (fileNode) stopVoiceSrc(); else playBuf(); };
+$('loop').onchange = () => { if (fileNode) fileNode.loop = $('loop').checked; };
+async function loadFile(f) {
+  try { const ab = await f.arrayBuffer(); fileBuf = await ctx.decodeAudioData(ab); $('srcName').textContent = f.name; $('play').disabled = false; if (micStream) toggleMic(); playBuf(); }
+  catch (e) { $('srcName').textContent = '读不了这个文件：' + e.message; }
+}
+$('file').onchange = e => e.target.files[0] && loadFile(e.target.files[0]);
+const dr = $('drop');
+['dragenter', 'dragover'].forEach(t => dr.addEventListener(t, e => { e.preventDefault(); dr.classList.add('hot'); }));
+['dragleave', 'drop'].forEach(t => dr.addEventListener(t, e => { e.preventDefault(); dr.classList.remove('hot'); }));
+dr.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) loadFile(f); });
+async function toggleMic() {
+  const err = $('micErr');
+  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; if (voiceSrc) voiceSrc.disconnect(); voiceSrc = null; $('mic').classList.remove('on'); $('srcName').textContent = '未选声源'; return; }
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    stopVoiceSrc(); voiceSrc = ctx.createMediaStreamSource(micStream); voiceSrc.connect(node);
+    $('mic').classList.add('on'); $('srcName').textContent = '麦克风（建议戴耳机）'; err.classList.add('hide');
+  } catch (e) { micStream = null; err.textContent = '打不开麦克风：请在浏览器地址栏允许麦克风权限，或者用“示范耳语”、载入一段录音。'; err.classList.remove('hide'); }
+}
+$('mic').onclick = toggleMic;
+
+// synthetic whisper: noise through the same tract model along a vowel path
+function renderWhisper() {
+  const sr = ctx.sampleRate, N = tractN, path = [['a', .7], ['i', .7], ['u', .7], ['e', .6], ['o', .6], ['u', .25], ['a', .45], ['u', .45], ['a', .45], ['u', .5]];
+  const total = path.reduce((s, p) => s + p[1], 0) + 0.4, len = Math.round(total * sr), out = new Float32Array(len);
+  const R = new Float32Array(N), L = new Float32Array(N), jR = new Float32Array(N + 1), jL = new Float32Array(N + 1), k = new Float32Array(N), A = new Float32Array(N);
+  let seg = 0, tSeg = 0, prev = 0, cur = resample(V[path[0][0]], N); A.set(cur);
+  for (let n = 0; n < len; n++) {
+    if (n % 64 === 0) {
+      const t = n / sr; while (seg < path.length - 1 && t > tSeg + path[seg][1]) { tSeg += path[seg][1]; seg++; }
+      const tgt = resample(V[path[seg][0]], N); for (let i = 0; i < N; i++) A[i] += (tgt[i] - A[i]) * 0.06;
+      for (let i = 1; i < N; i++) k[i] = (A[i - 1] - A[i]) / (A[i - 1] + A[i]);
+    }
+    const t = n / sr, env = Math.min(1, t / 0.08) * Math.min(1, (total - t) / 0.3) * (0.75 + 0.25 * Math.sin(t * 7.1));
+    const x = (Math.random() * 2 - 1) * env; let y = 0;
+    for (let s = 0; s < 2; s++) {
+      jR[0] = L[0] * 0.8 + x; jL[N] = R[N - 1] * -0.85;
+      for (let i = 1; i < N; i++) { const w = k[i] * (R[i - 1] + L[i]); jR[i] = R[i - 1] - w; jL[i] = L[i] + w; }
+      for (let i = 0; i < N; i++) { R[i] = jR[i] * 0.999; L[i] = jL[i + 1] * 0.999; }
+      y += 0.5 * R[N - 1];
+    }
+    out[n] = y - 0.6 * prev; prev = y;
+  }
+  let pk = 0; for (const v of out) pk = Math.max(pk, Math.abs(v)); for (let n = 0; n < len; n++) out[n] *= 0.5 / pk;
+  const b = ctx.createBuffer(1, len, sr); b.copyToChannel(out, 0); return b;
+}
+$('whisper').onclick = () => { if (micStream) toggleMic(); fileBuf = renderWhisper(); $('srcName').textContent = '示范耳语：a i u e o wow'; $('play').disabled = false; setKind('whisper'); playBuf(); };
+function setKind(k) { $('kWhisper').classList.toggle('on', k === 'whisper'); $('kSpeech').classList.toggle('on', k === 'speech'); setSlider('preemph', k === 'whisper' ? 0.2 : 0.9); setSlider('order', k === 'whisper' ? 36 : 28); setSlider('frame', k === 'whisper' ? 1024 : 2048); }
+$('kWhisper').onclick = () => setKind('whisper'); $('kSpeech').onclick = () => setKind('speech');
+
+// ---------- mode tabs ----------
+function setMode(m) { mode = m; setP('mode', m); $('tVoice').classList.toggle('on', m === 'voice'); $('tPad').classList.toggle('on', m === 'pad'); $('voicePane').classList.toggle('hide', m !== 'voice'); $('padPane').classList.toggle('hide', m !== 'pad'); if (m === 'pad') { pushProfile(); } else drawTract([], ''); }
+$('tVoice').onclick = () => setMode('voice'); $('tPad').onclick = () => setMode('pad');
+
+// ---------- pad ----------
+const pad = $('pad');
+let padDrag = false;
+function padAt(e) { const r = pad.getBoundingClientRect(); padXY = [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))]; pushProfile(); }
+pad.addEventListener('pointerdown', e => { padDrag = true; pad.setPointerCapture(e.pointerId); padAt(e); stopWow(); });
+pad.addEventListener('pointermove', e => padDrag && padAt(e));
+pad.addEventListener('pointerup', () => padDrag = false);
+const closeOn = v => { setP('lipClose', v ? 1 : 0); $('close').classList.toggle('on', v); };
+$('close').addEventListener('pointerdown', () => closeOn(true)); ['pointerup', 'pointerleave'].forEach(t => $('close').addEventListener(t, () => closeOn(false)));
+$('inject').onchange = e => setP('inject', e.target.value);
+let wowT = null;
+function stopWow() { if (wowT) { clearInterval(wowT); wowT = null; $('wow').classList.remove('on'); } }
+$('wow').onclick = () => { if (wowT) return stopWow(); $('wow').classList.add('on'); const t0 = performance.now(); wowT = setInterval(() => { const ph = ((performance.now() - t0) / 1000 * 1.6) % 1, s = 0.5 - 0.5 * Math.cos(ph * 2 * Math.PI); padXY = [0.9 - 0.4 * s, 0.1 + 0.82 * s]; pushProfile(); }, 30); };
+
+// ---------- keyboard ----------
+let octave = 4;
+const KEYS = 'awsedftgyhujkolp;'.split(''), held = new Map(), kbEl = $('kb');
+const noteName = n => ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'][n % 12] + (Math.floor(n / 12) - 1);
+function buildKb() {
+  const whites = []; let html = '';
+  const n0 = 12 * octave, n1 = n0 + 24, isB = n => [1, 3, 6, 8, 10].includes(n % 12);
+  for (let n = n0; n <= n1; n++) if (!isB(n)) whites.push(n);
+  const ww = 100 / whites.length;
+  whites.forEach((n, i) => html += `<div class="w" data-n="${n}" style="left:${i * ww}%;width:${ww}%">${n % 12 === 0 ? noteName(n) : ''}</div>`);
+  for (let n = n0; n <= n1; n++) if (isB(n)) { const i = whites.indexOf(n - 1); html += `<div class="b" data-n="${n}" style="left:${(i + 1) * ww - ww * 0.3}%;width:${ww * 0.6}%"></div>`; }
+  kbEl.innerHTML = html; $('oct').textContent = noteName(n0);
+}
+buildKb();
+const on = n => { send({ type: 'on', note: n }); const el = kbEl.querySelector(`[data-n="${n}"]`); el && el.classList.add('dn'); };
+const off = n => { send({ type: 'off', note: n }); const el = kbEl.querySelector(`[data-n="${n}"]`); el && el.classList.remove('dn'); };
+const ptrNote = new Map();
+kbEl.addEventListener('pointerdown', e => { const t = e.target.closest('[data-n]'); if (!t || !ctx) return; kbEl.setPointerCapture(e.pointerId); const n = +t.dataset.n; ptrNote.set(e.pointerId, n); on(n); });
+kbEl.addEventListener('pointermove', e => { if (!ptrNote.has(e.pointerId)) return; const el = document.elementFromPoint(e.clientX, e.clientY), t = el && el.closest('[data-n]'); if (!t) return; const n = +t.dataset.n, o = ptrNote.get(e.pointerId); if (n !== o) { off(o); on(n); ptrNote.set(e.pointerId, n); } });
+['pointerup', 'pointercancel'].forEach(tp => kbEl.addEventListener(tp, e => { if (ptrNote.has(e.pointerId)) { off(ptrNote.get(e.pointerId)); ptrNote.delete(e.pointerId); } }));
+addEventListener('keydown', e => {
+  if (!ctx || e.metaKey || e.ctrlKey || e.altKey || /INPUT|SELECT/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
+  const k = e.key.toLowerCase();
+  if (k === ' ' && mode === 'pad') { e.preventDefault(); if (!e.repeat) closeOn(true); return; }
+  if (e.repeat) return;
+  if (k === 'z') { octave = Math.max(1, octave - 1); buildKb(); return; }
+  if (k === 'x') { octave = Math.min(6, octave + 1); buildKb(); return; }
+  const i = KEYS.indexOf(k); if (i < 0) return; e.preventDefault();
+  const n = 12 * octave + i; held.set(k, n); on(n);
+});
+addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (k === ' ') closeOn(false); if (held.has(k)) { off(held.get(k)); held.delete(k); } });
+$('octDn').onclick = () => { octave = Math.max(1, octave - 1); buildKb(); };
+$('octUp').onclick = () => { octave = Math.min(6, octave + 1); buildKb(); };
+$('panic').onclick = () => { send({ type: 'panic' }); kbEl.querySelectorAll('.dn').forEach(x => x.classList.remove('dn')); stopVoiceSrc(); stopWow(); clearTimeout(demoT); };
+$('mono').onchange = e => setP('mono', e.target.checked);
+$('wave').onchange = e => setP('wave', e.target.value);
+$('tubeOn').onchange = e => setP('tubeOn', e.target.checked);
+$('preset').onchange = e => {
+  const v = e.target.value, S = {
+    funk: { wave: 'saw', mono: true, glide: 0.07, drive: 3.5, tubeFb: 0.6, honk: 6, release: 0.1 },
+    pad: { wave: 'super', mono: false, detune: 14, drive: 2, tubeFb: 0.45, attack: 0.02, release: 0.3 },
+    clean: { wave: 'saw', mono: false, drive: 0.8, tubeOn: false, honk: 0, asym: 0 },
+    square: { wave: 'square', mono: true, glide: 0.03, drive: 5, asym: 0.4, tubeFb: 0.7 }
+  }[v]; if (!S) return;
+  for (const k in S) { if (k === 'wave') { $('wave').value = S[k]; setP('wave', S[k]); } else if (k === 'mono') { $('mono').checked = S[k]; setP('mono', S[k]); } else if (k === 'tubeOn') { $('tubeOn').checked = S[k]; setP('tubeOn', S[k]); } else setSlider(k, S[k]); }
+  if (v !== 'clean' && !$('tubeOn').checked) { $('tubeOn').checked = true; setP('tubeOn', true); }
+};
+
+// ---------- MIDI ----------
+function setupMidi() {
+  if (!navigator.requestMIDIAccess) { $('midi').textContent = ''; return; }
+  navigator.requestMIDIAccess().then(acc => {
+    const bind = () => { let c = 0; acc.inputs.forEach(inp => { c++; inp.onmidimessage = m => { const [st, n, v] = m.data, t = st & 0xf0; if (t === 0x90 && v > 0) { send({ type: 'on', note: n, vel: 0.4 + 0.6 * v / 127 }); } else if (t === 0x80 || (t === 0x90 && v === 0)) send({ type: 'off', note: n }); }; }); $('midi').textContent = c ? 'MIDI：' + c + ' 个输入' : ''; };
+    bind(); acc.onstatechange = bind;
+  }).catch(() => { $('midi').textContent = ''; });
+}
+
+// ---------- demo phrase ----------
+$('demo').onclick = () => {
+  if (!ctx) return; clearTimeout(demoT); send({ type: 'panic' });
+  if (mode === 'voice' && !fileNode && !micStream) $('whisper').click();
+  const chords = [[48, 55, 58, 63], [53, 57, 60, 63], [48, 55, 58, 63], [46, 53, 58, 62]], seq = []; let t = 0;
+  chords.forEach(c => { seq.push([t, 'on', c]); seq.push([t + 1.25, 'off', c]); t += 1.4; });
+  if (mode === 'pad' && !wowT) $('wow').click();
+  const t0 = performance.now();
+  const step = () => { const now = (performance.now() - t0) / 1000; while (seq.length && seq[0][0] <= now) { const [, ty, c] = seq.shift(); c.forEach(n => ty === 'on' ? on(n) : off(n)); } if (seq.length) demoT = setTimeout(step, 10); else if (mode === 'pad') stopWow(); };
+  step();
+};
+addEventListener('resize', () => { drawPad(); if (mode === 'pad') drawTract(profile, '声道面积（喉 → 唇）'); });
+drawPad(); drawSpec();
+}
+</script>
+</body>
+</html>
