@@ -1003,3 +1003,44 @@ h2.section .rule-count {
   color: var(--accent);
   border-bottom-color: var(--accent);
 }
+
+/* ============================================================
+   Page transitions (cross-document View Transitions)
+   Chrome and Safari 18+ animate between pages; other browsers
+   simply navigate as before. The sidebar pieces keep a name so
+   they glide to their new place instead of blinking.
+   ============================================================ */
+@view-transition {
+  navigation: auto;
+}
+
+.avatar            { view-transition-name: vt-avatar; }
+.identity .name    { view-transition-name: vt-name; }
+.identity .role    { view-transition-name: vt-role; }
+.sidebar nav       { view-transition-name: vt-nav; }
+.sidebar .meta     { view-transition-name: vt-meta; }
+.main              { view-transition-name: vt-main; }
+
+::view-transition-group(*) {
+  animation-duration: 0.38s;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+::view-transition-old(vt-main) {
+  animation: vt-out 0.14s ease-in both;
+}
+::view-transition-new(vt-main) {
+  animation: vt-in 0.3s 0.1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes vt-out {
+  to { opacity: 0; }
+}
+@keyframes vt-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
