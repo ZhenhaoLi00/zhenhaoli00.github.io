@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Zhenhao Li - Melody Sketch: Turn a Scribble into a Tune</title>
+<meta name="description" content="Melody Sketch, a small browser tool that turns a drawn line, a photo or a few words into a melody with chords and a beat, then exports MIDI.">
+<meta name="google-site-verification" content="Lk9SQ0H0yC_mYkQyqBnwCYCuh4FDRKFr0xp4jOMrZMU" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="../content/assets/image/favicon-opamp.svg">
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<div class="page">
+  <aside class="sidebar">
+    <div class="avatar" aria-hidden="true">
+      <img src="../content/assets/image/ZhenhaoLi.jpg" alt="Zhenhao Li">
+    </div>
+
+    <div class="identity">
+      <h1 class="name">Zhenhao Li</h1>
+      <p class="role">
+        PhD Candidate<br>Analog &amp; Power IC Design<br><a href="https://www.ece.iastate.edu/">ECpE</a>, <a href="https://www.iastate.edu/">Iowa State University</a>
+      </p>
+    </div>
+
+    <nav>
+      <ul class="nav">
+        <li><a href="../index.html"><span>About</span></a></li>
+        <li><a href="../publications.html"><span>Publications</span></a></li>
+        <li><a href="../cv.html"><span>CV</span></a></li>
+        <li><a href="../teaching.html"><span>Teaching</span></a></li>
+        <li><a href="../news.html"><span>News</span></a></li>
+        <li><a href="../blog.html" aria-current="page"><span>Blog</span></a></li>
+      </ul>
+    </nav>
+
+    <div class="meta">
+      zhenhao <span style="opacity:.5">at</span> iastate.edu<br>
+      Ames, Iowa - USA
+    </div>
+  </aside>
+  <main class="main">
+    <span class="kicker">Project</span>
+    <h1 class="page-title">Melody Sketch: Turn a Scribble into a Tune</h1>
+
+    <div class="post-meta">
+      <span class="date">December 07, 2026</span>
+      <span>2 min read</span>
+      <ul class="tags">
+          <li class="tag">music</li>
+          <li class="tag">web audio</li>
+          <li class="tag">tools</li>
+          <li class="tag">MIDI</li>
+      </ul>
+    </div>
+
+    <article class="post-body">
+<p>
+        <strong>TLDR:</strong> A small instrument in the browser. Give it a scribble,
+        a photo or a few words, and it plays back a short melody with chords and a
+        beat. Keep it, or roll again. Export the result as a MIDI file for your music
+        software. <a href="../melody-sketch.html">Open Melody Sketch</a>.
+      </p>
+
+      <figure>
+        <picture>
+          <source srcset="../content/assets/image/melody-sketch/melody-sketch-dark.webp" media="(prefers-color-scheme: dark)">
+          <img src="../content/assets/image/melody-sketch/melody-sketch-light.webp" width="2220" height="1988" loading="lazy"
+               alt="The Melody Sketch panel: a drawn line on the input screen, a display reading D minor, knobs for key, mode, tempo and sound, and a piano roll with chord labels Dm, B flat, F and C.">
+        </picture>
+        <figcaption>
+          <span class="num">Fig. 1</span>
+          Melody Sketch with the built-in sample line: the display shows the key and
+          groove it settled on, and the piano roll shows the melody over its chords.
+        </figcaption>
+      </figure>
+
+      <h2>Why make it</h2>
+      <p>
+        Starting a tune is often harder than finishing one. A blank piano roll asks
+        for decisions before you have an idea. Melody Sketch flips that: you give it
+        something with no musical meaning, such as a doodle, a snapshot or a sentence,
+        and it hands back something you can react to. If you like part of it, you keep
+        it. If not, you roll again.
+      </p>
+
+      <h2>How to use it</h2>
+      <ul>
+        <li>
+          <strong>Pick an input.</strong> Draw with a mouse or finger, load a photo,
+          or type something. Each mode has a sample if you want to hear it work first.
+        </li>
+        <li>
+          <strong>Press Play.</strong> The melody loops over chords and a drum beat.
+          Reroll, or press <code>R</code>, for a different take on the same input.
+        </li>
+        <li>
+          <strong>Steer with the knobs.</strong> Key, mode, groove, tempo, length,
+          range and sound are all there. Anything left on Auto is chosen by the
+          machine, so you can leave most of them alone.
+        </li>
+        <li>
+          <strong>Take it with you.</strong> Download the melody and the chords as
+          separate MIDI files, or in desktop Chrome drag the melody straight into a
+          music program.
+        </li>
+      </ul>
+
+      <h2>Try it</h2>
+      <ul>
+        <li>Draw one slow curve, then one jagged zigzag, and compare what comes back.</li>
+        <li>Load a photo and cycle the filter, since the same picture reads differently each time.</li>
+        <li>Type your name, then a full sentence.</li>
+      </ul>
+      <p>
+        How the machine listens is left for you to discover, so there is no manual
+        for that part.
+      </p>
+
+      <h2>Good to know</h2>
+      <p>
+        Everything runs in your browser. Your drawing, photo and text are not
+        uploaded, the sound is synthesized on your device, and the page makes no
+        network requests other than loading its web fonts. Your last settings and
+        drawing are remembered in that browser only. On iPhone the preview plays even
+        with the silent switch on, so check your volume first.
+      </p>
+      <a class="post-back" href="../blog.html">&larr; Back to blog</a>
+    </article>
+
+    <footer class="footer">
+      <span>&copy; 2026 Zhenhao Li</span>
+      <span>Last updated - December 07, 2026</span>
+    </footer>
+  </main>
+</div>
+<!-- Cloudflare Web Analytics -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "b4804a3db8874aaa8a86146f87605343"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</body>
+</html>
