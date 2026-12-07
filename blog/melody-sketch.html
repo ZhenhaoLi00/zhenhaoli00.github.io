@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Zhenhao Li - Melody Sketch: Turn a Scribble into a Tune</title>
-<meta name="description" content="Melody Sketch, a small browser tool that turns a drawn line, a photo or a few words into a melody with chords and a beat, then exports MIDI.">
+<meta name="description" content="Melody Sketch, a small browser tool that turns a drawn line, a photo, a few words or a hummed tune into a melody with chords and a beat, then exports MIDI.">
 <meta name="google-site-verification" content="Lk9SQ0H0yC_mYkQyqBnwCYCuh4FDRKFr0xp4jOMrZMU" />
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -39,7 +39,7 @@
 
     <div class="post-meta">
       <span class="date">December 07, 2026</span>
-      <span>2 min read</span>
+      <span>3 min read</span>
       <ul class="tags">
           <li class="tag">music</li>
           <li class="tag">web audio</li>
@@ -51,7 +51,7 @@
     <article class="post-body">
 <p>
         <strong>TLDR:</strong> A small instrument in the browser. Give it a scribble,
-        a photo or a few words, and it plays back a short melody with chords and a
+        a photo, a few words or a hummed tune, and it plays back a short melody with chords and a
         beat. Keep it, or roll again. Export the result as a MIDI file for your music
         software. <a href="../melody-sketch.html">Open Melody Sketch</a>.
       </p>
@@ -59,13 +59,13 @@
       <figure>
         <picture>
           <source srcset="../content/assets/image/melody-sketch/melody-sketch-dark.webp" media="(prefers-color-scheme: dark)">
-          <img src="../content/assets/image/melody-sketch/melody-sketch-light.webp" width="2220" height="1988" loading="lazy"
-               alt="The Melody Sketch panel: a drawn line on the input screen, a display reading D minor, knobs for key, mode, tempo and sound, and a piano roll with chord labels Dm, B flat, F and C.">
+          <img src="../content/assets/image/melody-sketch/melody-sketch-light.webp" width="2220" height="2096" loading="lazy"
+               alt="The Melody Sketch panel on the HUM tab: eleven detected notes on the input screen, a display reading G major, knobs for key, mode, tempo and sound, and a piano roll with chord labels C, D, B minor and E minor.">
         </picture>
         <figcaption>
           <span class="num">Fig. 1</span>
-          Melody Sketch with the built-in sample line: the display shows the key and
-          groove it settled on, and the piano roll shows the melody over its chords.
+          Melody Sketch on the HUM tab with the built-in sample: the input screen shows
+          the notes it heard, and the piano roll shows the tune over its chords.
         </figcaption>
       </figure>
 
@@ -82,7 +82,7 @@
       <ul>
         <li>
           <strong>Pick an input.</strong> Draw with a mouse or finger, load a photo,
-          or type something. Each mode has a sample if you want to hear it work first.
+          type something, or hum. Each mode has a sample if you want to hear it work first.
         </li>
         <li>
           <strong>Press Play.</strong> The melody loops over chords and a drum beat.
@@ -100,11 +100,27 @@
         </li>
       </ul>
 
+      <h2>Hum it in</h2>
+      <p>
+        The HUM tab takes your voice. Press REC and hum, or sing &ldquo;doo, doo&rdquo;
+        one note at a time, or load a voice memo with LOAD AUDIO. Melody Sketch finds
+        the notes, pulls any off-key ones into the key, and builds the tune around them.
+      </p>
+      <p>
+        If it hears a note wrong, tap that note on the screen. You can move it up or
+        down, lock it so the machine keeps it, merge it into the next note, or delete
+        it. DETAIL sets how finely your humming is split into notes: Fine keeps quick
+        runs and short ornaments, and Coarse keeps only the main notes. Recording needs
+        microphone access. If your browser does not offer it, record a voice memo and
+        load it instead.
+      </p>
+
       <h2>Try it</h2>
       <ul>
         <li>Draw one slow curve, then one jagged zigzag, and compare what comes back.</li>
         <li>Load a photo and cycle the filter, since the same picture reads differently each time.</li>
         <li>Type your name, then a full sentence.</li>
+        <li>Hum a tune you know, then switch DETAIL to Fine and compare.</li>
       </ul>
       <p>
         How the machine listens is left for you to discover, so there is no manual
@@ -113,8 +129,8 @@
 
       <h2>Good to know</h2>
       <p>
-        Everything runs in your browser. Your drawing, photo and text are not
-        uploaded, the sound is synthesized on your device, and the page makes no
+        Everything runs in your browser. Your drawing, photo, text and recordings
+        are not uploaded, the sound is synthesized on your device, and the page makes no
         network requests other than loading its web fonts. Your last settings and
         drawing are remembered in that browser only. On iPhone the preview plays even
         with the silent switch on, so check your volume first.

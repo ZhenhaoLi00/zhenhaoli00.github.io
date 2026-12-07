@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Melody Sketch</title>
-<meta name="description" content="Draw a line, drop in a photo or type a few words, and Melody Sketch turns it into a melody with chords and a beat. Preview it in the browser and export MIDI.">
+<meta name="description" content="Draw a line, drop in a photo, type a few words or hum a tune, and Melody Sketch turns it into a melody with chords and a beat. Preview it in the browser and export MIDI.">
 <link rel="icon" type="image/svg+xml" href="content/assets/image/favicon-opamp.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -56,6 +56,9 @@ h1,h2{font-family:var(--serif);font-weight:500;line-height:1.1;margin:0}
 .kc .ply{color:#3be36a;font-size:16px}
 .kc.on .ply{color:#ff4b52}
 .kc .rec{width:12px;height:12px;border-radius:50%;background:#ff3a3f;box-shadow:0 0 6px #ff3a3f;flex:none}
+#t-hed{margin-top:10px}.kc:disabled{opacity:.38;cursor:default}
+#rec.on{background:linear-gradient(180deg,#7a1418,#4a0c0f)}#rec.on .rec{animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){#rec.on .rec{animation:none}}
 .kc.regen{background:linear-gradient(180deg,#1f7f98,#145566);color:#fff}
 .kc.regen .dice{font-size:18px;line-height:1}
 .kc.regen small{color:#d6f6fd}
@@ -108,7 +111,7 @@ kbd{font:500 .85em var(--mono);border:1px solid var(--hair);border-bottom-width:
 <div class="band">
 <div class="wrap">
 <nav class="nav" aria-label="Site"><a href="index.html">zhenhaoli.com</a><a href="blog/melody-sketch.html">About this tool</a></nav>
-<p class="lede">Draw a line, load a photo or type a few words. The machine hears it as a short melody, with chords and a beat underneath. Do not like it? Roll again.</p>
+<p class="lede">Draw a line, load a photo, type a few words or hum a tune. The machine hears it as a short melody, with chords and a beat underneath. Do not like it? Roll again.</p>
 <div class="dev" id="app">
 <div class="brand"><h1>Melody Sketch</h1><span>scribble in, tune out</span></div>
 <div class="top">
@@ -117,6 +120,7 @@ kbd{font:500 .85em var(--mono);border:1px solid var(--hair);border-bottom-width:
 <button class="kc tab" data-src="draw"><span class="led"></span>DRAW</button>
 <button class="kc tab" data-src="photo"><span class="led"></span>PHOTO</button>
 <button class="kc tab" data-src="text"><span class="led"></span>TEXT</button>
+<button class="kc tab" data-src="hum"><span class="led"></span>HUM</button>
 </div>
 <div class="scr" id="in"><canvas id="cv" aria-label="Input screen"></canvas><div class="hint" id="hint"></div><div class="ph" id="ph1"></div></div>
 <textarea id="tx" class="vis" rows="3" aria-label="Text input" placeholder="Type something"></textarea>
@@ -129,6 +133,20 @@ kbd{font:500 .85em var(--mono);border:1px solid var(--hair);border-bottom-width:
 <label class="kc" for="file">LOAD PHOTO<input type="file" id="file" accept="image/*"></label>
 <button class="kc" id="demoP">SAMPLE</button>
 <button class="kc" id="filt"></button>
+</div>
+<div class="tools vis" id="t-hum">
+<button class="kc" id="rec"><span class="rec"></span><span id="rect">REC</span> <small id="recs"></small></button>
+<label class="kc" for="afile">LOAD AUDIO<input type="file" id="afile" accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg,.webm"></label>
+<button class="kc" id="demoH">SAMPLE</button>
+<button class="kc" id="hdet"></button>
+</div>
+<div class="tools vis" id="t-hed" aria-label="Edit notes">
+<button class="kc ed" id="eup" aria-label="Move note up">▲ UP</button>
+<button class="kc ed" id="edn" aria-label="Move note down">▼ DOWN</button>
+<button class="kc ed" id="elk"><span class="led"></span>LOCK</button>
+<button class="kc ed" id="emg">MERGE NEXT</button>
+<button class="kc ed" id="edel">DELETE</button>
+<button class="kc" id="hundo">UNDO</button>
 </div>
 <div class="tools vis" id="t-text">
 <button class="kc" id="demoT">SAMPLE</button>
@@ -156,7 +174,8 @@ kbd{font:500 .85em var(--mono);border:1px solid var(--hair);border-bottom-width:
 <div>
 <h2>How to use it</h2>
 <ol>
-<li><strong>Give it something.</strong> Draw with a mouse or finger, load a photo, or type a few words. Each tab has a SAMPLE button if you want to hear what it does first.</li>
+<li><strong>Give it something.</strong> Draw with a mouse or finger, load a photo, type a few words, or hum a tune. Each tab has a SAMPLE button if you want to hear what it does first.</li>
+<li><strong>Hum it in.</strong> On the HUM tab, press REC and hum or go &ldquo;doo, doo&rdquo;, or load a voice memo with LOAD AUDIO. Off-key notes are pulled into key. Tap a note on the screen to move it, lock it, merge it or delete it. DETAIL sets how finely your humming is split into notes: Fine keeps quick runs, Coarse keeps only the main notes.</li>
 <li><strong>Press PLAY.</strong> The melody loops with chords and a drum beat. REROLL, or the <kbd>R</kbd> key, gives a different take on the same input.</li>
 <li><strong>Turn the knobs.</strong> Drag a knob up or down, scroll over it, click to step through the options, or use the arrow keys. Anything set to Auto is chosen by the machine.</li>
 <li><strong>Take it with you.</strong> MELODY .MID and CHORDS .MID download standard MIDI files for any DAW or notation app. In desktop Chrome you can also drag DRAG MELODY straight into a DAW.</li>
@@ -164,7 +183,8 @@ kbd{font:500 .85em var(--mono);border:1px solid var(--hair);border-bottom-width:
 </div>
 <div>
 <h2>Good to know</h2>
-<p>Everything runs in your browser. Your drawing, photo and text are not uploaded anywhere, and the sound is synthesized on your device.</p>
+<p>Everything runs in your browser. Your drawing, photo, text and recordings are not uploaded anywhere, and the sound is synthesized on your device.</p>
+<p>Recording needs microphone access, which your browser asks for the first time you press REC. If it is not available, record a voice memo and load it instead.</p>
 <p>On iPhone the preview plays even when the silent switch is on. Turn the volume up first.</p>
 <p>The settings you choose and your last drawing are remembered in this browser, and nowhere else.</p>
 </div>
@@ -300,55 +320,71 @@ function gen(sd,o){
   const key={t:o.tonic>=0?o.tonic:sd.tonic,m:o.mode!=='auto'?o.mode:sd.mode},fl=useFlats(key.t,key.m);
   const sc=SC[key.m].map(x=>mod(x+key.t)),mset=(o.scale==='penta'?PENTA:SC)[key.m].map(x=>mod(x+key.t));
   const T=o.bars*BAR,S=sd.cols.length;
-  const prog=PROG[key.m][Math.floor(rnd()*PROG[key.m].length)];
   const per=o.bars===2?2:1,cl=BAR/per,chords=[];
+  let prog;
+  if(sd.hum){const r=PROG[key.m].map(pr=>{let s=0;for(const e of sd.hum.ev){if(e.t>=T)continue;const deg=pr[Math.floor(e.t/cl)%4],pcs=[0,2,4].map(k=>sc[(deg+k)%7]),pc=mod(Math.round(e.m)),w=(e.end-e.t)*(e.t%96===0?1.5:1);s+=pcs.includes(pc)?w:-.3*w;}return {pr,s:s+rnd()*BAR*.3};}).sort((a,b)=>b.s-a.s);prog=(rnd()<.6?r[0]:r[1]).pr;}
+  else prog=PROG[key.m][Math.floor(rnd()*PROG[key.m].length)];
   for(let i=0;i<o.bars*per;i++){const deg=prog[i%4],pcs=[0,2,4].map(k=>sc[(deg+k)%7]),third=mod(pcs[1]-pcs[0]),fifth=mod(pcs[2]-pcs[0]);
     chords.push({t:i*cl,d:cl,deg,pcs,name:noteName(pcs[0],fl)+(fifth===6?'°':third===3?'m':'')});}
   const chAt=t=>chords[Math.min(chords.length-1,Math.floor(t/cl))];
-  const cx=o.cx||'auto',tgt=cx==='simple'?2.5:cx==='mid'?4:cx==='rich'?6:2.4+sd.energy*3.2;
-  let g;
+  const cx=o.cx||'auto',tgt=cx==='simple'?2.5:cx==='mid'?4:cx==='rich'?6:sd.hum?Math.min(6,Math.max(3,sd.hum.ev.length/o.bars)):2.4+sd.energy*3.2;
+  let g,ev=[];
+  if(sd.hum){
+    const H=sd.hum.ev.filter(e=>e.t<T),npb=H.length/o.bars;
+    if(o.groove!=='auto')g=G.find(x=>x.id===o.groove);
+    else g=G.map(x=>{const sl=slotsOf(x,o.bars);let err=0;for(const e of H){let m=1e9;for(const q of sl)m=Math.min(m,Math.abs(q-e.t));err+=m;}return {x,c:2*err/Math.max(1,H.length)/24+.5*Math.abs(Math.log2(sl.length/o.bars/Math.max(1,npb*1.2)))+rnd()*.15};}).sort((p,q)=>p.c-q.c)[0].x;
+    const sl=slotsOf(g,o.bars),used=new Map(),fine=o.det==='hi',gs=new Set(sl),grid=[];if(fine)for(let q=0;q<T;q+=24)grid.push(q);
+    for(const e of H){let best=sl[0],bd=1e9;
+      if(fine){for(const q of grid){if(used.has(q))continue;const d=Math.abs(q-e.t)-(gs.has(q)?8:0);if(Math.abs(q-e.t)<=36&&d<bd){bd=d;best=q;}}if(bd<1e9){used.set(best,{t:best,m:e.m,lk:e.lk,len:e.end-e.t,end:Math.min(T,Math.max(best+24,Math.round(e.end/24)*24))});continue;}bd=1e9;}
+      for(const q of sl){const d=Math.abs(q-e.t);if(d<bd){bd=d;best=q;}}const pv=used.get(best);if(!pv||(e.lk&&!pv.lk)||(e.lk===pv.lk&&pv.len<e.end-e.t))used.set(best,{t:best,m:e.m,lk:e.lk,len:e.end-e.t,end:Math.min(T,Math.max(best+24,Math.round(e.end/24)*24))});}
+    const kk={},uv=[...used.values()].sort((p,q)=>p.t-q.t);if(fine)uv.forEach((e,i)=>{const nx=uv[i+1];if(nx&&e.end>nx.t)e.end=Math.max(e.t+12,nx.t);});ev=uv.map(e=>{const b=Math.floor(e.t/BAR);kk[b]=(kk[b]||0)+1;return {t:e.t,b,k:kk[b]-1,role:null,hm:e.m,end:e.end,lk:e.lk,hl:e.len};});
+  }else{
   if(o.groove!=='auto')g=G.find(x=>x.id===o.groove);
-  else{const r=G.map(x=>{const n=slotsOf(x,2).length/2;return {x,d:Math.abs(Math.log2(n/(tgt*1.35)))+(n<tgt?2:0)};}).sort((a,b)=>a.d-b.d);g=(rnd()<.65?r[0]:r[1]).x;}
-  const all=slotsOf(g,o.bars),barSl=b=>all.filter(t=>t>=b*BAR&&t<(b+1)*BAR).map(t=>t-b*BAR);
-  const spb=slotsOf(g,2).length/2,keepP=Math.max(.25,Math.min(1,(tgt-1)/Math.max(1,spb-1))),mk=b=>barSl(b).filter((t,i)=>i===0||rnd()<keepP);
-  const mut=(r,b)=>{const s=barSl(b).filter(t=>t>0);if(!s.length)return r.slice();const t=s[Math.floor(rnd()*s.length)],x=r.includes(t)?r.filter(v=>v!==t):r.concat(t).sort((a,b)=>a-b);return x.length?x:r.slice();};
-  const roles=o.bars===2?['A','E']:o.bars===4?['A','A2','A','E']:['A','A2','A','B','A','A2','B2','E'];
-  const rh=[];let rA=null,rB=null;
-  for(let b=0;b<o.bars;b++){
-    if(g.len===2){rh.push(b>=2?rh[b-2].slice():mk(b));continue;}
-    const R=roles[b];
-    if(R==='A'){rA=rA||mk(b);rh.push(rA.slice());}
-    else if(R==='A2')rh.push(mut(rA,b));
-    else if(R==='B'){rB=mk(b);rh.push(rB.slice());}
-    else if(R==='B2')rh.push(mut(rB,b));
-    else{const s=barSl(b),end=s.includes(192)?192:s.filter(t=>t<=192).pop()||0;const r=(rA||[0]).filter(t=>t<end);r.push(end);rh.push([...new Set(r)].sort((a,b)=>a-b));}
+    else{const r=G.map(x=>{const n=slotsOf(x,2).length/2;return {x,d:Math.abs(Math.log2(n/(tgt*1.35)))+(n<tgt?2:0)};}).sort((a,b)=>a.d-b.d);g=(rnd()<.65?r[0]:r[1]).x;}
+    const all=slotsOf(g,o.bars),barSl=b=>all.filter(t=>t>=b*BAR&&t<(b+1)*BAR).map(t=>t-b*BAR);
+    const spb=slotsOf(g,2).length/2,keepP=Math.max(.25,Math.min(1,(tgt-1)/Math.max(1,spb-1))),mk=b=>barSl(b).filter((t,i)=>i===0||rnd()<keepP);
+    const mut=(r,b)=>{const s=barSl(b).filter(t=>t>0);if(!s.length)return r.slice();const t=s[Math.floor(rnd()*s.length)],x=r.includes(t)?r.filter(v=>v!==t):r.concat(t).sort((a,b)=>a-b);return x.length?x:r.slice();};
+    const roles=o.bars===2?['A','E']:o.bars===4?['A','A2','A','E']:['A','A2','A','B','A','A2','B2','E'];
+    const rh=[];let rA=null,rB=null;
+    for(let b=0;b<o.bars;b++){
+      if(g.len===2){rh.push(b>=2?rh[b-2].slice():mk(b));continue;}
+      const R=roles[b];
+      if(R==='A'){rA=rA||mk(b);rh.push(rA.slice());}
+      else if(R==='A2')rh.push(mut(rA,b));
+      else if(R==='B'){rB=mk(b);rh.push(rB.slice());}
+      else if(R==='B2')rh.push(mut(rB,b));
+      else{const s=barSl(b),end=s.includes(192)?192:s.filter(t=>t<=192).pop()||0;const r=(rA||[0]).filter(t=>t<end);r.push(end);rh.push([...new Set(r)].sort((a,b)=>a-b));}
+    }
+    const gap=new Array(S).fill(false);
+    if(o.free!=='free'){let i=0;while(i<S){if(sd.cols[i]===null){let j=i;while(j<S&&sd.cols[j]===null)j++;if(j-i>=S/o.bars/4)for(let k=i;k<j;k++)gap[k]=true;i=j;}else i++;}}
+    
+    rh.forEach((r,b)=>r.forEach((t,k)=>{const at=b*BAR+t;if(gap[Math.min(S-1,Math.floor(at/T*S))])return;ev.push({t:at,b,k,role:g.len===2?(b>=2?'R':'N'):roles[b]});}));
   }
-  const gap=new Array(S).fill(false);
-  if(o.free!=='free'){let i=0;while(i<S){if(sd.cols[i]===null){let j=i;while(j<S&&sd.cols[j]===null)j++;if(j-i>=S/o.bars/4)for(let k=i;k<j;k++)gap[k]=true;i=j;}else i++;}}
-  const ev=[];
-  rh.forEach((r,b)=>r.forEach((t,k)=>{const at=b*BAR+t;if(gap[Math.min(S-1,Math.floor(at/T*S))])return;ev.push({t:at,b,k,role:g.len===2?(b>=2?'R':'N'):roles[b]});}));
   const cap=Math.round(tgt*o.bars*1.15)+1;
-  if(ev.length>cap){const w=t=>acc(t)+(t%BAR===0?9:0)+((t%BAR)%96===0?.05:0)-(t%BAR)/BAR*.01;
+  if(sd.hum&&ev.length>cap&&o.det!=='hi'&&!(o.free==='tight'&&cx==='auto')){const ord=ev.map((e,i)=>({i,v:e.lk?1e9:e.hl})).sort((a,b)=>a.v-b.v),drop=new Set(ord.slice(0,ev.length-cap).filter(x=>x.v<1e9).map(x=>x.i));const k=ev.filter((e,i)=>!drop.has(i));ev.splice(0,ev.length,...k);}
+  if(!sd.hum&&ev.length>cap){const w=t=>acc(t)+(t%BAR===0?9:0)+((t%BAR)%96===0?.05:0)-(t%BAR)/BAR*.01;
     const ord=[...new Set(ev.map(e=>e.t%BAR))].sort((a,b)=>w(a)-w(b));let i=0;
     while(ev.length>cap&&i<ord.length){const q=ord[i++];if(q===0)break;const lastE=ev[ev.length-1],keep=ev.filter(e=>e===lastE||e.t%BAR!==q);if(keep.length>=Math.max(o.bars,1))ev.splice(0,ev.length,...keep);}
     if(ev.length>cap){const st=ev.length/cap,k=[];for(let j=0;j<cap;j++)k.push(ev[Math.floor(j*st)]);ev.splice(0,ev.length,...k);}}
   if(!ev.length)return null;
   const tg0=smooth(sd.cols,Math.round(S/o.bars/(cx==='simple'?2:cx==='rich'?6:4)));let tmn=1,tmx=0;for(const v of tg0){if(v<tmn)tmn=v;if(v>tmx)tmx=v;}
-  const tg=tmx-tmn>.05?tg0.map(v=>.1+.8*(v-tmn)/(tmx-tmn)):tg0,lo=Math.round(o.reg-o.range/2),cands=[];
-  for(let p=lo;p<=lo+o.range;p++)if(mset.includes(mod(p)))cands.push(p);
-  const W={tight:{c:1.3,j:.25},mid:{c:.6,j:.7},free:{c:.18,j:1.3}}[o.free];
+  const hsh=sd.hum?12*Math.round((o.reg-sd.hum.med)/12):0,tg=tmx-tmn>.05?tg0.map(v=>.1+.8*(v-tmn)/(tmx-tmn)):tg0,lo=Math.round(o.reg-o.range/2),cands=[];
+  let cLo=lo,cHi=lo+o.range;if(sd.hum){for(const e of ev){cLo=Math.min(cLo,Math.floor(e.hm+hsh)-2);cHi=Math.max(cHi,Math.ceil(e.hm+hsh)+2);}}
+  for(let p=cLo;p<=cHi;p++)if(mset.includes(mod(p)))cands.push(p);
+  const W=(sd.hum?{tight:{c:3,j:.1},mid:{c:1.6,j:.3},free:{c:.5,j:1}}:{tight:{c:1.3,j:.25},mid:{c:.6,j:.7},free:{c:.18,j:1.3}})[o.free];
   const motif={},first={};let prev=null,leap=0,ldir=0;
   ev.forEach((e,i)=>{
-    const ch=chAt(e.t),strong=e.t%96===0,tv=lo+tg[Math.min(S-1,Math.floor(e.t/T*S))]*o.range,last=i===ev.length-1,pen=i===ev.length-2;
+    const ch=chAt(e.t),strong=e.t%96===0,tv=e.hm!==undefined?e.hm+hsh:lo+tg[Math.min(S-1,Math.floor(e.t/T*S))]*o.range,last=i===ev.length-1,pen=i===ev.length-2;
     const src=e.role==='A2'||(e.role==='A'&&e.b>0)?'A':e.role==='B2'?'B':e.role==='R'?'N'+(e.b%2):null;
     const own=e.role==='A'&&e.b===0?'A':e.role==='B'?'B':e.role==='N'?'N'+e.b:null;
     let cs=cands;
     if(last){const fin=ch.pcs.includes(key.t)?[key.t]:ch.pcs,f=cands.filter(c=>fin.includes(mod(c)));if(f.length)cs=f;}
+    if(e.hm!==undefined&&(e.lk||(o.free!=='free'&&e.hl>=72))){const f=cands.filter(c=>Math.abs(c-tv)<=(e.lk?1:1.5));if(f.length)cs=f;}
     let best=cs[0],bc=1e9;
     for(const c of cs){
       let cost=W.c*Math.abs(c-tv)/3;
-      if(prev!==null){const d=Math.abs(c-prev);cost+=d<=12?IC[d]:4;if(leap>=5&&Math.sign(c-prev)===ldir)cost+=1.4;}
-      const inCh=ch.pcs.includes(mod(c));cost+=strong?(inCh?0:2.6):(inCh?0:.3);
+      if(prev!==null){const d=Math.abs(c-prev);cost+=(d<=12?IC[d]:4)*(sd.hum?.35:1);if(!sd.hum&&leap>=5&&Math.sign(c-prev)===ldir)cost+=1.4;}
+      const inCh=ch.pcs.includes(mod(c));cost+=strong?(inCh?0:sd.hum?.8:2.6):(inCh?0:sd.hum?.1:.3);
       if(src&&motif[src]){const m=motif[src][e.k];if(m!==undefined&&prev!==null)cost+=.6*Math.abs((c-prev)-m)/2;if(e.k===0&&first[src]!==undefined)cost+=.12*Math.abs(c-first[src]);}
       if(pen&&[1,4,6].includes(sc.indexOf(mod(c))))cost-=.5;
       cost+=rnd()*W.j*(cx==='simple'?.6:cx==='rich'?1.2:1);
@@ -360,7 +396,7 @@ function gen(sd,o){
   });
   const notes=ev.map((e,i)=>{
     const next=i+1<ev.length?ev[i+1].t:T,span=next-e.t;
-    const d=i===ev.length-1?Math.round((T-e.t)*.95):Math.max(12,Math.round(Math.min(span,288)*(o.gate==='short'?.5:o.gate==='legato'?1:.9)));
+    const d=e.end!==undefined?Math.max(12,Math.min(e.end-e.t,i===ev.length-1?T-e.t:Math.round(span*.95))):i===ev.length-1?Math.round((T-e.t)*.95):Math.max(12,Math.round(Math.min(span,288)*(o.gate==='short'?.5:o.gate==='legato'?1:.9)));
     const v=Math.max(30,Math.min(124,Math.round(62+40*acc(e.t)+rnd()*14)));
     return {t:e.t,d,p:e.p,v};
   });
@@ -387,6 +423,115 @@ function demoStrokes(){
   for(let i=0;i<=20;i++){const x=.8+i/20*.17;c.push({x,y:.55+.18*(i/20)});}
   return [{pts:a},{pts:b},{pts:c}];
 }
+/* hum: audio -> pitch track -> notes -> seed */
+function pitchTrack(x,sr){
+  const f=Math.max(1,Math.round(sr/16000)),R=sr/f,n=Math.floor(x.length/f),y=new Float32Array(n);
+  for(let i=0;i<n;i++){let s=0;for(let k=0;k<f;k++)s+=x[i*f+k];y[i]=s/f;}
+  const W=Math.round(R*.03),hop=Math.round(R*.01),tmin=Math.max(2,Math.floor(R/900)),tmax=Math.ceil(R/75),d=new Float32Array(tmax+2),c=new Float32Array(tmax+2),out=[];
+  for(let i=0;i+W+tmax+1<n;i+=hop){
+    let e=0;for(let j=0;j<W;j++)e+=y[i+j]*y[i+j];const r=Math.sqrt(e/W);let f0=0,cf=1;
+    if(r>1e-4){
+      for(let t=1;t<=tmax+1;t++){let s=0;for(let j=0;j<W;j++){const v=y[i+j]-y[i+j+t];s+=v*v;}d[t]=s;}
+      let run=0;for(let t=1;t<=tmax+1;t++){run+=d[t];c[t]=run>0?d[t]*t/run:1;}
+      let tb=-1;for(let t=tmin;t<=tmax;t++){if(c[t]<.15){while(t+1<=tmax&&c[t+1]<c[t])t++;tb=t;break;}}
+      if(tb<0){let m=1e9;for(let t=tmin;t<=tmax;t++)if(c[t]<m){m=c[t];tb=t;}}
+      cf=c[tb];
+      if(cf<.35){const a=c[tb-1],b=c[tb],g=c[tb+1],den=a-2*b+g,sh=den>0?Math.max(-1,Math.min(1,.5*(a-g)/den)):0;f0=R/(tb+sh);}
+    }
+    out.push({f:f0,r});
+  }
+  return {dt:hop/R,fr:out};
+}
+const HDET={lo:{mw:2,sp:1,sf:5,mn:.09,ro:2.6,mg:.2,bl:.12,gc:1.5},mid:{mw:2,sp:.8,sf:4,mn:.07,ro:2.2,mg:.16,bl:.1,gc:1.5},hi:{mw:1,sp:.45,sf:3,mn:.045,ro:1.7,mg:.07,bl:.045,gc:.6}};
+function humNotes(tr,P){P=P||HDET.mid;
+  const F=tr.fr,N=F.length;if(!N)return {notes:[],md:[]};
+  let mx=0;for(const q of F)if(q.r>mx)mx=q.r;
+  const thr=Math.max(mx*.08,.002);
+  const m=F.map(q=>q.f>70&&q.f<1000&&q.r>thr?69+12*Math.log2(q.f/440):null);
+  const md=m.map((v,i)=>{if(v===null)return null;const w=[];for(let j=i-P.mw;j<=i+P.mw;j++)if(j>=0&&j<N&&m[j]!==null)w.push(m[j]);w.sort((a,b)=>a-b);return w[w.length>>1];});
+  const notes=[];let cur=null,dev=0;
+  const close=i=>{if(!cur)return;if(cur.ps.length&&(i-cur.i0)*tr.dt>=P.mn){const ps=cur.ps.slice().sort((a,b)=>a-b),q=k=>ps[Math.min(ps.length-1,Math.floor(ps.length*k))];notes.push({t0:cur.i0*tr.dt,t1:i*tr.dt,m:ps[ps.length>>1],rg:q(.9)-q(.1)});}cur=null;};
+  for(let i=0;i<N;i++){
+    const v=md[i];
+    if(v===null){close(i);dev=0;continue;}
+    if(cur&&i>=4&&i-cur.i0>6){let lo=1e9;for(let j=i-4;j<i;j++)lo=Math.min(lo,F[j].r);if(F[i].r>lo*P.ro&&lo<mx*.35){close(i);dev=0;}}
+    if(cur){const ref=cur.ps.slice(-8).sort((a,b)=>a-b),rm=ref[ref.length>>1];dev=Math.abs(v-rm)>P.sp?dev+1:0;
+      if(dev>=P.sf&&cur.ps.length>P.sf){const ii=i-(P.sf-1);cur.ps.splice(cur.ps.length-(P.sf-1),P.sf-1);close(ii);cur={i0:ii,ps:md.slice(ii,i).filter(x=>x!==null)};dev=0;}}
+    if(!cur){cur={i0:i,ps:[]};dev=0;}
+    cur.ps.push(v);
+  }
+  close(N);
+  return {notes,md};
+}
+function humTempo(ns){
+  if(ns.length<3)return 100;
+  const on=ns.map(n=>n.t0-ns[0].t0);let best=100,bs=1e9;
+  for(let bpm=70;bpm<=150;bpm++){const e=30/bpm;let err=0;for(const t of on){const q=t/e;err+=Math.abs(q-Math.round(q));}const s=err/on.length+.0015*Math.abs(bpm-105);if(s<bs){bs=s;best=bpm;}}
+  return best;
+}
+function cleanHum(ns,P){P=P||HDET.mid;
+  ns=ns.map(n=>Object.assign({},n));let ch=true;
+  while(ch){ch=false;
+    for(let i=0;i<ns.length;i++){const n=ns[i],d=n.t1-n.t0;if(d>=P.mg)continue;
+      const p=ns[i-1],q=ns[i+1],aP=!!p&&n.t0-p.t1<.06,aQ=!!q&&q.t0-n.t1<.06,dP=p?p.t1-p.t0:0,dQ=q?q.t1-q.t0:0;
+      if(!aP&&!aQ){if(d<P.bl){ns.splice(i,1);ch=true;break;}continue;}
+      const glide=(n.rg||0)>1||(aP&&aQ&&(n.m-p.m)*(q.m-n.m)>0)||(aQ&&dQ>d&&Math.abs(q.m-n.m)<P.gc)||(aP&&dP>d&&Math.abs(p.m-n.m)<P.gc);
+      if(!glide)continue;
+      if(aQ&&(!aP||dQ>=dP))q.t0=n.t0;else p.t1=n.t1;
+      ns.splice(i,1);ch=true;break;}
+  }
+  return ns;
+}
+const KKP={major:[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],minor:[6.33,2.68,3.52,5.38,2.6,3.53,2.54,4.75,3.98,2.69,3.34,3.17]};
+function corr(a,b){const ma=a.reduce((s,x)=>s+x,0)/12,mb=b.reduce((s,x)=>s+x,0)/12;let n=0,da=0,db=0;for(let i=0;i<12;i++){n+=(a[i]-ma)*(b[i]-mb);da+=(a[i]-ma)**2;db+=(b[i]-mb)**2;}return da&&db?n/Math.sqrt(da*db):0;}
+function humTrack(md,dt,B,off){const track=[],step=Math.max(1,Math.ceil(md.length/700));
+  for(let i=0;i<md.length;i+=step){const v=md[i];if(v===null)continue;const b=B(i*dt);if(b>=-.25&&b<32)track.push({b:+b.toFixed(3),m:+(v-off).toFixed(2)});}return track;}
+const rnd3=n=>n.map(v=>({b0:+v.b0.toFixed(3),b1:+v.b1.toFixed(3),m:+v.m.toFixed(2)}));
+function analyzeHum(x,sr,det){
+  const max=Math.min(x.length,Math.round(sr*24));x=x.subarray?x.subarray(0,max):x.slice(0,max);
+  const P=HDET[det]||HDET.mid,tr=pitchTrack(x,sr),hn=humNotes(tr,P),ns=cleanHum(hn.notes,P);
+  if(ns.length<2)return null;
+  let sx=0,sy=0;for(const n of ns){const a=2*Math.PI*n.m;sx+=Math.cos(a)*(n.t1-n.t0);sy+=Math.sin(a)*(n.t1-n.t0);}
+  let tw=0;for(const n of ns)tw+=n.t1-n.t0;const Rl=Math.hypot(sx,sy)/Math.max(1e-9,tw),off=Rl>.55?Math.atan2(sy,sx)/(2*Math.PI)*Math.min(1,(Rl-.55)/.35):0;
+  const bpm=humTempo(ns),t00=ns[0].t0,B=t=>(t-t00)*bpm/60;
+  const notes=ns.map(n=>({b0:B(n.t0),b1:B(n.t1),m:n.m-off})).filter(n=>n.b0<32);
+  const L=notes[notes.length-1].b1,bars=L<=8.6?2:L<=17?4:8;
+  const raw={dt:tr.dt,f:tr.fr.map(q=>Math.round(q.f*10)/10),r:tr.fr.map(q=>+q.r.toPrecision(3))};
+  return {bpm,bars,cents:Math.round(off*100),off,t00,det:det||'mid',raw,notes:rnd3(notes),track:humTrack(hn.md,tr.dt,B,off)};
+}
+function reHum(h,det){
+  if(!h||!h.raw||!h.raw.f)return null;
+  const P=HDET[det]||HDET.mid,tr={dt:h.raw.dt,fr:h.raw.f.map((f,i)=>({f,r:h.raw.r[i]}))},hn=humNotes(tr,P),ns=cleanHum(hn.notes,P);
+  const B=t=>(t-h.t00)*h.bpm/60,off=h.off||0;
+  let notes=rnd3(ns.map(n=>({b0:B(n.t0),b1:B(n.t1),m:n.m-off})).filter(n=>n.b0<32&&n.b1>-.25));
+  const keep=h.notes.filter(n=>n.lk);
+  for(const k of keep){notes=notes.filter(n=>{const ov=Math.min(n.b1,k.b1)-Math.max(n.b0,k.b0),c=(n.b0+n.b1)/2;return !(ov>.5*(n.b1-n.b0)||(c>=k.b0&&c<=k.b1));});notes.push(Object.assign({},k));}
+  notes.sort((a,b)=>a.b0-b.b0);
+  return Object.assign({},h,{det,notes,track:humTrack(hn.md,tr.dt,B,off)});
+}
+function seedHum(h,bars){
+  if(!h||!h.notes||!h.notes.length)return null;
+  const T=bars*BAR,ev=[];
+  for(const n of h.notes){const t=Math.round(n.b0*PPQ);if(t<0||t>=T)continue;ev.push({t,end:Math.min(T,Math.max(t+12,Math.round(n.b1*PPQ))),m:n.m,lk:!!n.lk});}
+  if(!ev.length)return null;
+  const hist=new Array(12).fill(0);for(const e of ev)hist[mod(Math.round(e.m))]+=e.end-e.t;
+  let bk={t:0,m:'major',s:-9};for(const m of ['major','minor'])for(let t=0;t<12;t++){const p=KKP[m].map((_,i)=>KKP[m][mod(i-t)]),sc=SC[m].map(x=>mod(x+t)),tot=hist.reduce((q,v)=>q+v,0)||1,s=corr(hist,p)+2*hist.reduce((q,v,i)=>q+(sc.includes(i)?v:0),0)/tot;if(s>bk.s)bk={t,m,s};}
+  const ms=ev.map(e=>e.m).sort((a,b)=>a-b),med=ms[ms.length>>1],lo=ms[0]-1,hi=ms[ms.length-1]+1;
+  const S=bars*32,cols=new Array(S).fill(null);for(const e of ev)for(let i=Math.floor(e.t/T*S);i<Math.min(S,Math.ceil(e.end/T*S));i++)cols[i]=(e.m-lo)/Math.max(1,hi-lo);
+  return {hum:{ev,med},cols,hash:fnv(ev.flatMap(e=>[e.t,Math.round(e.m*4),e.lk?1:0])),tonic:bk.t,mode:bk.m,energy:Math.min(.85,.2+ev.length/bars*.1)};
+}
+function demoHumAudio(sr){
+  const bpm=96,sp=60/bpm,R=mulberry(7);
+  const tune=[[0,1,64],[1,.5,62],[1.5,.5,64],[2,1,67],[3,1,64],[4,.5,69],[4.5,.5,67],[5,1,64],[6,1.5,62],[7.5,.5,60],[8,2,62]];
+  const det=[.25,-.3,.15,.35,-.2,.3,-.35,.15,.3,-.25,.2],x=new Float32Array(Math.ceil((10.6*sp+.4)*sr));
+  tune.forEach(([b,d,p],i)=>{
+    const t0=Math.round((b*sp+.2)*sr),n=Math.round(d*sp*.82*sr),f=440*2**((p+det[i]-69)/12);let ph=0;
+    for(let k=0;k<n&&t0+k<x.length;k++){const tt=k/sr,vib=tt>.12?.18*Math.sin(2*Math.PI*5.2*tt):0,fr=f*2**(vib/12);ph+=2*Math.PI*fr/sr;
+      const env=Math.min(1,tt/.035)*Math.min(1,(n-k)/sr/.06);
+      x[t0+k]+=.3*env*(Math.sin(ph)+.5*Math.sin(2*ph)+.3*Math.sin(3*ph)+.15*Math.sin(4*ph)+.08*Math.sin(5*ph))+.006*(R()*2-1);}
+  });
+  return x;
+}
 /*CORE-END*/
 
 const $=id=>document.getElementById(id);
@@ -404,12 +549,13 @@ const KN=[
  {k:'reg',n:'REGISTER',lab:'Register',o:[[60,'Low'],[69,'Mid'],[78,'High']]},
  {k:'snd',n:'SOUND',lab:'Sound',o:[['keys','Keys'],['pluck','Pluck'],['lead','Lead'],['bell','Bell']]}
 ];
-const DEF={src:'draw',tonic:-1,mode:'auto',scale:'full',groove:'auto',free:'mid',cx:'auto',bpm:140,bars:4,range:19,reg:69,gate:'normal',snd:'pluck',chords:true,beat:true,salt:0,filter:'edge'};
+const DEF={src:'draw',tonic:-1,mode:'auto',scale:'full',groove:'auto',free:'mid',cx:'auto',bpm:140,bars:4,range:19,reg:69,gate:'normal',snd:'pluck',chords:true,beat:true,salt:0,filter:'edge',det:'mid'};
 const DEMO_T='Write me a melody tonight';
-let st=Object.assign({},DEF),strokes=demoStrokes(),text=DEMO_T;
-try{const s=JSON.parse(localStorage.getItem('melodysketch2')||'null');if(s){Object.assign(st,s.st||{});if(Array.isArray(s.strokes))strokes=s.strokes;if(typeof s.text==='string')text=s.text;}}catch(e){}
+let st=Object.assign({},DEF),strokes=demoStrokes(),text=DEMO_T,hum=null;
+try{const s=JSON.parse(localStorage.getItem('melodysketch2')||'null');if(s){Object.assign(st,s.st||{});if(Array.isArray(s.strokes))strokes=s.strokes;if(typeof s.text==='string')text=s.text;if(s.hum&&Array.isArray(s.hum.notes))hum=s.hum;}}catch(e){}
 if(!KN.every(d=>d.min!==undefined||d.o.some(o=>o[0]===st[d.k])))st=Object.assign({},DEF);
-let saveT=0;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('melodysketch2',JSON.stringify({st,strokes,text}));}catch(e){}},300);};
+if(!['lo','mid','hi'].includes(st.det))st.det='mid';
+let saveT=0;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('melodysketch2',JSON.stringify({st,strokes,text,hum}));}catch(e){}},300);};
 let photo=null,rgbC=null,sd=null,res=null;
 const total=()=>st.bars*BAR;
 
@@ -451,7 +597,7 @@ KN.forEach(d=>bindKnob($('k_'+d.k),d));
 /* toggles, tabs, regen */
 ['chords','beat'].forEach(k=>$(k).addEventListener('click',()=>{st[k]=!st[k];save();paintTog();drawRoll();if(playing)play();}));
 function paintTog(){['chords','beat'].forEach(k=>{$(k).classList.toggle('lit',!!st[k]);$(k).setAttribute('aria-pressed',String(!!st[k]));});}
-document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{st.src=b.dataset.src;save();if(st.src==='photo'&&!photo)demoPhoto();update();}));
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{if(recOn&&recStop)recStop();st.src=b.dataset.src;save();if(st.src==='photo'&&!photo)demoPhoto();update();}));
 function regen(){st.salt=(st.salt+1+Math.floor(Math.random()*997))%1000003;save();update();flash();}
 $('regen').addEventListener('click',regen);
 document.addEventListener('keydown',e=>{if((e.key==='r'||e.key==='R')&&!e.metaKey&&!e.ctrlKey&&!/TEXTAREA|INPUT/.test((e.target&&e.target.tagName)||'')){regen();}});
@@ -459,7 +605,7 @@ let flT=0;function flash(){const r=$('roll');r.style.boxShadow='inset 0 3px 10px
 
 /* input screen */
 const cv=$('cv'),ctx=cv.getContext('2d');
-const FILT={edge:'Edges',poster:'Posterize',thermal:'Thermal'};
+const FILT={edge:'Edges',poster:'Posterize',thermal:'Thermal'},DETN={lo:'Coarse',mid:'Normal',hi:'Fine'};
 function rgbGrid(){
   if(rgbC&&rgbC.src===photo)return rgbC.d;
   const c=document.createElement('canvas');c.width=128;c.height=64;const x=c.getContext('2d');x.drawImage(photo,0,0,128,64);
@@ -470,6 +616,7 @@ let filtC=null;
 function computeSeed(){
   if(st.src==='draw')return seedDraw(strokes,st.bars);
   if(st.src==='text')return seedText(text,st.bars);
+  if(st.src==='hum')return seedHum(hum,st.bars);
   if(!photo)return null;
   const s=seedPhoto(rgbGrid(),128,64,st.filter,st.bars);
   const c=document.createElement('canvas');c.width=128;c.height=64;c.getContext('2d').putImageData(new ImageData(s.f.img,128,64),0,0);filtC=c;
@@ -493,6 +640,13 @@ function drawScr(live){
     ctx.shadowBlur=0;
   }else if(st.src==='photo'&&sd&&sd.cols){
     const w=W/sd.cols.length;ctx.fillStyle='#e8fbff';sd.cols.forEach((c,i)=>{if(c!==null)ctx.fillRect(i*w,(1-c)*H-1.5,Math.max(1.5,w),3);});
+  }else if(st.src==='hum'&&hum){
+    const {tb,Y}=humGeom(W,H);
+    hum.notes.forEach((n,i)=>{if(n.b0>=tb)return;const x=n.b0/tb*W,w=Math.max(3,(Math.min(tb,n.b1)-n.b0)/tb*W);ctx.fillStyle=n.lk?'#38cdf080':'#38cdf033';ctx.fillRect(x,Y(n.m)-6,w,12);
+      if(n.lk){ctx.fillStyle='#ffd34d';ctx.fillRect(x,Y(n.m)-6,3,12);}
+      if(i===humSel){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.strokeRect(x-2,Y(n.m)-9,w+4,18);ctx.strokeStyle='#38cdf0';}});
+    ctx.fillStyle='#e8fbff';for(const q of hum.track){if(q.b<0||q.b>=tb)continue;ctx.fillRect(q.b/tb*W-1,Y(q.m)-1,2.5,2.5);}
+    if(res){ctx.fillStyle='#38cdf0';ctx.shadowColor='#38cdf0';ctx.shadowBlur=6;const hsh=12*Math.round((st.reg-sd.hum.med)/12);for(const n of res.notes){ctx.fillRect(n.t/total()*W,Y(n.p-hsh)-1.5,Math.max(3,n.d/total()*W-2),3);}ctx.shadowBlur=0;}
   }else if(st.src==='text'&&sd&&sd.glyphs){
     ctx.textAlign='center';
     for(const g of sd.glyphs){const x=g.x0*W,w=Math.max(2,(g.x1-g.x0)*W-3),y=8+(1-g.v)*(H-30);
@@ -500,11 +654,11 @@ function drawScr(live){
       if(w>22){ctx.fillStyle='#bdefff';ctx.font=`600 ${w>34?12:10}px ui-monospace,Menlo,monospace`;ctx.fillText(g.cp.toString(16).toUpperCase().padStart(4,'0'),x+1+w/2,y+8);}}
     ctx.textAlign='left';
   }
-  $('hint').textContent=st.src==='draw'&&!strokes.length&&!live?'Draw here':st.src==='photo'&&!photo?'Choose a photo':st.src==='text'&&!sd?'Type something below':'';
+  $('hint').textContent=st.src==='draw'&&!strokes.length&&!live?'Draw here':st.src==='photo'&&!photo?'Choose a photo':st.src==='text'&&!sd?'Type something below':st.src==='hum'&&recOn?'● '+recSec.toFixed(1)+' s':st.src==='hum'&&!hum?'Press REC and hum':'';
 }
 let live=null;
 function pt(e){const r=cv.getBoundingClientRect();return {x:Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),y:Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))};}
-cv.addEventListener('pointerdown',e=>{if(st.src!=='draw')return;e.preventDefault();cv.setPointerCapture(e.pointerId);live={pts:[pt(e)]};drawScr(live);});
+cv.addEventListener('pointerdown',e=>{if(st.src==='hum'){humTap(e);return;}if(st.src!=='draw')return;e.preventDefault();cv.setPointerCapture(e.pointerId);live={pts:[pt(e)]};drawScr(live);});
 cv.addEventListener('pointermove',e=>{if(!live||!cv.hasPointerCapture(e.pointerId))return;const p=pt(e),q=live.pts[live.pts.length-1];if(Math.hypot(p.x-q.x,p.y-q.y)>.003&&live.pts.length<800)live.pts.push(p);drawScr(live);});
 const endStroke=e=>{if(!live)return;if(cv.hasPointerCapture(e.pointerId))cv.releasePointerCapture(e.pointerId);strokes.push(live);live=null;if(strokes.length>40)strokes.shift();save();update();};
 cv.addEventListener('pointerup',endStroke);cv.addEventListener('pointercancel',endStroke);
@@ -540,9 +694,81 @@ async function loadFile(f){
   }catch(e){msg('Could not read that image. Try another one (HEIC may not be supported; convert to JPG first).',1);}
 }
 $('file').addEventListener('change',e=>{loadFile(e.target.files[0]);e.target.value='';});
-$('in').addEventListener('dragover',e=>{if(st.src==='photo')e.preventDefault();});
-$('in').addEventListener('drop',e=>{if(st.src!=='photo')return;e.preventDefault();loadFile(e.dataTransfer.files[0]);});
+$('in').addEventListener('dragover',e=>{if(st.src==='photo'||st.src==='hum')e.preventDefault();});
+$('in').addEventListener('drop',e=>{if(st.src!=='photo'&&st.src!=='hum')return;e.preventDefault();(st.src==='hum'?loadAudio:loadFile)(e.dataTransfer.files[0]);});
 $('demoP').addEventListener('click',()=>{demoPhoto();update();});
+
+/* hum */
+let recOn=false,recSec=0,recStop=null,humSel=-1,humHist=[];
+function humGeom(W,H){const tb=st.bars*4,ms=hum.track.map(q=>q.m).concat(hum.notes.map(n=>n.m)),lo=Math.min(...ms)-3,hi=Math.max(...ms)+3;return {tb,Y:m=>8+(hi-m)/(hi-lo)*(H-16)};}
+function humTap(e){
+  if(!hum||recOn)return;const W=cv.clientWidth,H=cv.clientHeight,p=pt(e),x=p.x*W,y=p.y*H,{tb,Y}=humGeom(W,H);
+  let bi=-1,bd=1e9;hum.notes.forEach((n,i)=>{if(n.b0>=tb)return;const x0=n.b0/tb*W-10,x1=Math.min(tb,n.b1)/tb*W+10;if(x<x0||x>x1)return;const d=Math.abs(Y(n.m)-y);if(d<bd){bd=d;bi=i;}});
+  humSel=bd<70?bi:-1;paintHed();drawScr();
+}
+function paintHed(){
+  const has=!!hum&&humSel>=0&&humSel<hum.notes.length;['eup','edn','elk','emg','edel'].forEach(k=>$(k).disabled=!has);
+  if(has&&humSel>=hum.notes.length-1)$('emg').disabled=true;
+  $('elk').classList.toggle('lit',has&&!!hum.notes[humSel].lk);$('hundo').disabled=!humHist.length;
+}
+function pushHum(){humHist.push(JSON.stringify({n:hum.notes,t:hum.track,d:hum.det}));if(humHist.length>40)humHist.shift();}
+function humEdit(f){if(!hum||humSel<0||humSel>=hum.notes.length)return;pushHum();f(hum.notes[humSel]);hum.notes.sort((a,b)=>a.b0-b.b0);save();update();}
+function step(n,dir){
+  const set=res?(st.scale==='penta'?PENTA:SC)[res.key.m].map(x=>mod(x+res.key.t)):null;let m=Math.round(n.m)+dir;
+  if(set)while(!set.includes(mod(m)))m+=dir;
+  n.m=m;n.lk=true;
+}
+$('eup').addEventListener('click',()=>humEdit(n=>step(n,1)));
+$('edn').addEventListener('click',()=>humEdit(n=>step(n,-1)));
+$('elk').addEventListener('click',()=>humEdit(n=>{n.lk=!n.lk;}));
+$('edel').addEventListener('click',()=>humEdit(n=>{hum.notes.splice(humSel,1);humSel=Math.min(humSel,hum.notes.length-1);}));
+$('emg').addEventListener('click',()=>humEdit(n=>{const q=hum.notes[humSel+1];if(!q)return;if(q.b1-q.b0>n.b1-n.b0)n.m=q.m;n.lk=!!(n.lk||q.lk);n.b1=Math.max(n.b1,q.b1);hum.notes.splice(humSel+1,1);}));
+$('hdet').addEventListener('click',()=>{const k=['lo','mid','hi'];st.det=k[(k.indexOf(st.det)+1)%3];
+  if(hum&&hum.raw){const n0=hum.notes.length;pushHum();const h=reHum(hum,st.det);if(h){hum=h;humSel=-1;}save();update();msg(`Detail ${DETN[st.det]}: ${hum.notes.length} notes`+(hum.notes.length!==n0?` (was ${n0})`:'')+(hum.notes.some(n=>n.lk)?'. Locked notes kept.':'.'));}
+  else{save();update();}});
+$('hundo').addEventListener('click',()=>{if(!hum||!humHist.length)return;const h=JSON.parse(humHist.pop());if(Array.isArray(h))hum.notes=h;else{hum.notes=h.n;hum.track=h.t;hum.det=h.d;if(h.d)st.det=h.d;}if(humSel>=hum.notes.length)humSel=-1;save();update();});
+document.addEventListener('keydown',e=>{if(st.src!=='hum'||humSel<0||/TEXTAREA|INPUT/.test((e.target&&e.target.tagName)||''))return;
+  if(e.key==='ArrowUp'){e.preventDefault();humEdit(n=>step(n,1));}else if(e.key==='ArrowDown'){e.preventDefault();humEdit(n=>step(n,-1));}
+  else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();$('edel').click();}else if(e.key==='Escape'){humSel=-1;paintHed();drawScr();}});
+function takeHum(x,sr){
+  const h=analyzeHum(x,sr,st.det);
+  if(!h){msg('Could not hear a clear pitch. Move closer and hum one note at a time, like “doo, doo”.',1);return false;}
+  hum=h;humSel=-1;humHist=[];st.src='hum';st.bpm=h.bpm;st.bars=h.bars;save();update();msg(`Heard ${h.notes.length} notes`+(h.cents?`, ${h.cents>0?'+':''}${h.cents} cents off overall`:'')+'.');return true;
+}
+async function recToggle(){
+  if(recOn){if(recStop)recStop();return;}
+  stop();if(unlockEl)try{unlockEl.pause();}catch(e){}
+  try{if(navigator.audioSession)navigator.audioSession.type='play-and-record';}catch(e){}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg('The microphone is not available here. Record a voice memo, then use LOAD AUDIO.',1);return;}
+  ensureAC();
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});}
+  catch(e){msg(e&&e.name==='NotAllowedError'?'Microphone access was not allowed.':'The microphone is not available here. Record a voice memo, then use LOAD AUDIO.',1);return;}
+  if(ac.resume)await ac.resume().catch(()=>{});
+  const src=ac.createMediaStreamSource(stream),sp=ac.createScriptProcessor(4096,1,1),mute=ac.createGain(),chunks=[],sr=ac.sampleRate;let n=0;
+  mute.gain.value=0;sp.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);chunks.push(new Float32Array(d));n+=d.length;recSec=n/sr;if(recSec>=20&&recStop)recStop();};
+  src.connect(sp);sp.connect(mute);mute.connect(ac.destination);
+  recOn=true;st.src='hum';update();$('rec').classList.add('on');$('rect').textContent='STOP';msg('');
+  const tick=setInterval(()=>{$('recs').textContent=recSec.toFixed(1)+' s';drawScr();},100);
+  recStop=()=>{recStop=null;clearInterval(tick);recOn=false;try{sp.disconnect();src.disconnect();mute.disconnect();}catch(e){}stream.getTracks().forEach(t=>t.stop());
+    $('rec').classList.remove('on');$('rect').textContent='REC';$('recs').textContent='';
+    const x=new Float32Array(n);let o=0;for(const c of chunks){x.set(c,o);o+=c.length;}
+    if(n<sr*.5){msg('Too short. Hum for a few more seconds.',1);update();return;}
+    msg('Listening…');setTimeout(()=>{if(!takeHum(x,sr))update();},30);};
+}
+$('rec').addEventListener('click',recToggle);
+async function loadAudio(f){
+  if(!f)return;
+  try{
+    ensureAC();const buf=await f.arrayBuffer();
+    const ab=await new Promise((ok,no)=>{const p=ac.decodeAudioData(buf,ok,no);if(p&&p.then)p.then(ok,no);});
+    const L=Math.min(ab.length,Math.round(ab.sampleRate*24)),x=new Float32Array(L);
+    for(let c=0;c<ab.numberOfChannels;c++){const d=ab.getChannelData(c);for(let i=0;i<L;i++)x[i]+=d[i]/ab.numberOfChannels;}
+    msg('Listening…');setTimeout(()=>takeHum(x,ab.sampleRate),30);
+  }catch(e){msg('Could not read that audio file. Try m4a, mp3 or wav.',1);}
+}
+$('afile').addEventListener('change',e=>{loadAudio(e.target.files[0]);e.target.value='';});
+$('demoH').addEventListener('click',()=>{takeHum(demoHumAudio(16000),16000);});
 
 /* roll */
 const rsv=$('rsv');let geo=null;
@@ -572,7 +798,7 @@ const ro=new ResizeObserver(()=>{drawScr();drawRoll();});ro.observe($('in'));ro.
 
 /* lcd */
 function msg(t,err){const m=$('msg');m.textContent=t||'';m.classList.toggle('err',!!err);}
-const SRC_EN={draw:'DRAW',photo:'PHOTO',text:'TEXT'};
+const SRC_EN={draw:'DRAW',photo:'PHOTO',text:'TEXT',hum:'HUM'};
 function lcd(){
   const hx=res?(((res.hash^Math.imul(st.salt+1,2654435761))>>>0).toString(16).toUpperCase().padStart(8,'0')):'--------';
   $('lhd').textContent=`${SRC_EN[st.src]} · SEED ${hx}`;
@@ -582,15 +808,16 @@ function lcd(){
 }
 function update(){
   document.querySelectorAll('.tab').forEach(b=>{const on=b.dataset.src===st.src;b.classList.toggle('lit',on);b.setAttribute('aria-pressed',String(on));});
-  ['draw','photo','text'].forEach(k=>$('t-'+k).classList.toggle('on',k===st.src));
+  ['draw','photo','text','hum'].forEach(k=>$('t-'+k).classList.toggle('on',k===st.src));
+  $('t-hed').classList.toggle('on',st.src==='hum'&&!!hum);if(hum&&humSel>=hum.notes.length)humSel=-1;paintHed();
   $('tx').classList.toggle('on',st.src==='text');if($('tx').value!==text)$('tx').value=text;
-  $('in').classList.toggle('ro',st.src!=='draw');
-  $('filt').innerHTML=`FILTER <small>${FILT[st.filter]}</small>`;
+  $('in').classList.toggle('ro',st.src!=='draw'&&st.src!=='hum');
+  $('filt').innerHTML=`FILTER <small>${FILT[st.filter]}</small>`;$('hdet').innerHTML=`DETAIL <small>${DETN[st.det]}</small>`;
   sd=computeSeed();
   res=gen(sd,st);
   paintKnobs();paintTog();drawScr();drawRoll();lcd();
-  if(!res)msg(st.src==='photo'?'That image is too flat. Try another filter or picture.':'No input yet.');
-  else if(/No input yet|too flat/.test($('msg').textContent))msg('');
+  if(!res)msg(st.src==='photo'?'That image is too flat. Try another filter or picture.':st.src==='hum'&&hum?'That take is too short. Try a longer one.':'No input yet.');
+  else if(/No input yet|too flat|too short/.test($('msg').textContent))msg('');
   if(playing)play();
 }
 
