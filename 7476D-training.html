@@ -108,7 +108,6 @@ td:first-child{font-weight:600}
 .dg text{font-size:20px;fill:var(--ink)}
 .dg text.mut{font-size:16px;fill:var(--ink-2)}
 .dg .ld{fill:none;stroke:#6e6e73;stroke-width:1.5}
-.end{margin-top:64px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-2)}
 svg text{font-family:-apple-system,system-ui,sans-serif}
 .lbl{font-size:18px;fill:var(--ink-2)}
 .tf{flex-wrap:wrap;margin-top:18px}
@@ -121,11 +120,18 @@ details.tr summary::after{content:"+";color:var(--accent);font-size:26px;font-we
 details.tr[open] summary::after{transform:rotate(45deg)}
 .tdl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 16px;font-size:15px;padding:0 0 18px}
 .tdl b{color:var(--ink-2);font-weight:400}
+html.paged main>section:not(.cur){display:none}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:64px;padding-top:28px;border-top:1px solid var(--line)}
+.pn a{display:block;border:1px solid var(--line);border-radius:12px;padding:14px 18px;color:var(--accent);font-size:17px;font-weight:600}
+.pn a:hover{border-color:var(--accent);text-decoration:none}
+.pn small{display:block;font-size:13px;font-weight:400;color:var(--ink-2);margin-bottom:2px}
+.pn .nx{grid-column:2;text-align:right}
+@media(max-width:800px){.pn{grid-template-columns:1fr}.pn .nx{grid-column:1}}
 @media(max-width:800px){.tdl{grid-template-columns:minmax(0,1fr);gap:2px}.tdl span{margin-bottom:8px}}
 @media(max-width:800px){body{display:block}nav{position:sticky;top:0;z-index:5;height:auto;display:flex;gap:18px;overflow-x:auto;white-space:nowrap;border-right:0;border-bottom:1px solid var(--line);padding:10px 16px}nav b,nav .grp{display:none}nav a{padding:6px 0;flex:none}main{padding:28px 16px 60px}html{scroll-padding-top:64px}.under,.two,.figs{grid-template-columns:minmax(0,1fr)}.tips{grid-template-columns:minmax(0,1fr)}.plate{padding:18px}}
 @media(max-width:600px){h1{font-size:32px}.lead{font-size:19px}.lbl{display:none}.lcd{font-size:13px}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line-2)}.stack td{border:0;padding:2px 0}.stack td:not(:first-child)::before{content:attr(data-l) ": ";color:var(--ink-2)}}
 @media(max-width:800px){.qr{padding:18px 18px 20px}.qs,.qk{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-flow:row}}
-@media print{body{display:block}nav,.ctl,.seg,.try,.ib{display:none}main{max-width:none;padding:0}.qr,.fig,.plate,ol.st li,tr{break-inside:avoid}}
+@media print{html.paged main>section{display:block!important}.pn{display:none}body{display:block}nav,.ctl,.seg,.try,.ib{display:none}main{max-width:none;padding:0}.qr,.fig,.plate,ol.st li,tr{break-inside:avoid}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
@@ -480,7 +486,6 @@ details.tr[open] summary::after{transform:rotate(45deg)}
 <div id="tb"></div>
 </section>
 
-<p class="end">The front panel photo is from the West·Bond 7476D Users Manual, reproduced for internal training; the drawings are redrawn from it. Glue choice, cleaning and curing are our lab's practice. Where this page and the trainer disagree, the trainer is right.</p>
 </main>
 
 <script>
@@ -648,9 +653,18 @@ $('tf').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=b.da
 
 /* sidebar: current section */
 const links=[...document.querySelectorAll('nav a')];
-const tg=links.map(a=>document.querySelector(a.getAttribute('href')));
-function spy(){let k=0;for(let j=0;j<tg.length;j++){if(tg[j]&&tg[j].getBoundingClientRect().top<140)k=j}links.forEach((a,j)=>a.classList.toggle('on',j===k))}
-addEventListener('scroll',spy,{passive:true});spy();
+const PG=[...document.querySelectorAll('main>section')],nm=id=>links.find(a=>a.getAttribute('href')==='#'+id).textContent;
+PG.forEach((sec,j)=>{const d=document.createElement('div');d.className='pn';
+ if(j>0)d.innerHTML+=`<a href="#${PG[j-1].id}"><small>Previous</small>${nm(PG[j-1].id)}</a>`;
+ if(j<PG.length-1)d.innerHTML+=`<a class="nx" href="#${PG[j+1].id}"><small>Next</small>${nm(PG[j+1].id)}</a>`;
+ sec.appendChild(d)});
+document.documentElement.classList.add('paged');
+function route(){const h=decodeURIComponent(location.hash.slice(1)),el=h&&document.getElementById(h),sec=(el&&el.closest('main>section'))||PG[0];
+ PG.forEach(x=>x.classList.toggle('cur',x===sec));
+ links.forEach(a=>{const on=a.getAttribute('href')==='#'+sec.id;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ if(el&&el!==sec)el.scrollIntoView({behavior:'instant'});else scrollTo({top:0,behavior:'instant'});
+ const on=links.find(a=>a.classList.contains('on'));if(on&&innerWidth<=800)on.scrollIntoView({block:'nearest',inline:'center',behavior:'instant'})}
+addEventListener('hashchange',route);route();
 
 /* loop */
 const vis={c:true,t:true,h:true};const VK={cycStage:'c',thrStage:'t',heroStage:'h'};
