@@ -351,6 +351,14 @@ html.paged main>section:not(.cur){display:none}
 <path class="ld" d="M-6,266 L20,282"/><text x="-34" y="262">Tail</text>
 </svg><figcaption>45° clamp: wire between the open blades and over the slot ledge, into the feed hole. A short tail sticks out past the foot.</figcaption></figure>
 </div>
+<h3 id="unclog">Wire broken inside the wedge</h3>
+<p>Sometimes the wire breaks inside the wedge and the piece left behind blocks the feed hole: new wire stops part-way in and nothing comes out under the foot. Push the piece out with a tungsten wire, then thread again.</p>
+<ol class="st">
+<li><i>1</i><div><b>Open the clamp</b>CLAMP to the right (OPEN), as for threading.</div></li>
+<li><i>2</i><div><b>Push it out</b>Feed the tungsten wire into the back of the wedge at 45°, the same way as the gold wire, and push the broken piece out past the foot.</div></li>
+<li><i>3</i><div><b>Thread again</b>Pull the tungsten wire back out, then thread fresh gold wire from step 2 above.</div></li>
+</ol>
+<div class="res"><b>Stiffer than gold</b>Tungsten is much stiffer, so it is easier to aim, but it will not bow to warn you when it catches. Push gently and never force it.</div>
 </section>
 
 <section id="s-bond">
@@ -530,7 +538,7 @@ function loop(ax,ay,bx,by){const D=Math.max(0,bx-ax),top=Math.min(ay,by);return 
 function jaws(cx,cy,gap){let o='';for(const g of[-1,1]){const k=g*(gap/2+5)*S;o+=`<rect x="-17" y="-5" width="34" height="10" rx="2" fill="#8f979f" stroke="#5c646b" transform="translate(${cx+k},${cy+k}) rotate(-45)"/>`}return o}
 const wire=d=>`<path d="${d}" fill="none" stroke="var(--au)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
 function cycG(i,f,now){
- const s=cst(i,f);const fx=s.fx+(s.us?Math.sin(now/6)*1.8:0),fy=s.fy;
+ const s=cst(i,f);const fx=s.fx,fy=s.fy;
  const hx=fx+8,hy=fy+1.5,tx=fx-12,L=fy+80,up=` L${hx+L},${hy-L}`;
  let o=`<g transform="translate(${fx},${fy})"><path d="M-28,-178 L40,-182 L470,-210 L470,-132 L40,-158 L-28,-156Z" fill="url(#hn)" stroke="#6f777f"/><path d="M-15,-186 L15,-186 L15,-64 L8,0 L-12,0 L-15,-36Z" fill="url(#mt)" stroke="#5c646b"/></g>`;
  let w='';
@@ -633,6 +641,7 @@ $('heat').innerHTML=HEAT.map(([d,c])=>`<dt>Dial ${d}</dt><dd>~${c} °C</dd>`).jo
 const TB=[
 ['Threading',[
 ['Wire won\'t go into the hole','Kinked end; wrong angle; long free end; debris in the hole','Fresh end; wire in the clamp first; shorter free length; patience; trainer'],
+['Wire stops part-way into the hole; nothing comes out under the foot','Wire broken inside the wedge, blocking the hole','Open the clamp and push the piece out with tungsten wire, then thread again (<a href="#unclog">Wire broken inside the wedge</a>)'],
 ['Wire jumps out of the clamp while looping','Not between the blades or not over the ledge','Re-thread through the blades and over the ledge']]],
 ['Tail',[
 ['No wire visible past the wedge tip','Tail torn too short, or pulled back into the tool','Feed a little out and bond once on a spare spot; re-thread if the wire is gone. TAIL setting only as a last resort. Never bond without a visible tail'],
