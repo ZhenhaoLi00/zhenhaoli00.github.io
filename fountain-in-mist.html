@@ -462,78 +462,349 @@
   }
 
   // ---------------------------------------------------------------------------
-  // 2. SILENT-GALLERY WEB AUDIO ROOM TONE (zero external files)
+  // 2. SILENT-GALLERY WEB AUDIO (seed-driven mode, sparse rhythm, porcelain arp)
   // ---------------------------------------------------------------------------
   function initRoomAudio() {
-    let ac = null, filter = null, gain = null, crackleGain = null;
+    let ac = null, master = null, droneGain = null, droneFilter = null, washFilter = null;
+    let arpBus = null, arpWash = null, panner = null, shimmerGain = null, noiseBuf = null, soundEnabled = false;
+    let tickRng = mulberry32(1747), arpRng = mulberry32(1747);
+    let tickTimer = null, arpTimer = null;
+    let oscs = [], chordIdx = 0, stepIdx = 0, arpCursor = 0, arpDir = 1, curOverexpose = 0;
+
+    // 4 restrained harmonic worlds (voiced cleanly in mid-range so chord changes read on any speaker)
+    const MODES = [
+      {
+        name: "SUSPENDED",
+        chords: [
+          { voices: [110.00, 164.81, 246.94], shimmer: 493.88, arp: [220.00, 246.94, 329.63, 440.00, 493.88, 659.25] },
+          { voices: [ 92.50, 185.00, 277.18], shimmer: 440.00, arp: [220.00, 277.18, 369.99, 440.00, 554.37, 659.25] },
+          { voices: [ 98.00, 196.00, 293.66], shimmer: 587.33, arp: [246.94, 293.66, 392.00, 493.88, 587.33, 739.99] },
+          { voices: [ 82.41, 164.81, 220.00], shimmer: 493.88, arp: [220.00, 246.94, 329.63, 440.00, 493.88, 659.25] },
+        ],
+      },
+      {
+        name: "IN-SEN",
+        chords: [
+          { voices: [110.00, 146.83, 233.08], shimmer: 466.16, arp: [220.00, 233.08, 293.66, 392.00, 440.00, 587.33] },
+          { voices: [ 98.00, 174.61, 233.08], shimmer: 440.00, arp: [196.00, 233.08, 293.66, 392.00, 466.16, 587.33] },
+          { voices: [116.54, 174.61, 261.63], shimmer: 523.25, arp: [233.08, 261.63, 349.23, 440.00, 523.25, 698.46] },
+          { voices: [ 82.41, 146.83, 207.65], shimmer: 440.00, arp: [207.65, 246.94, 293.66, 329.63, 440.00, 587.33] },
+        ],
+      },
+      {
+        name: "LYDIAN",
+        chords: [
+          { voices: [ 87.31, 174.61, 261.63], shimmer: 493.88, arp: [220.00, 261.63, 329.63, 392.00, 493.88, 659.25] },
+          { voices: [ 98.00, 196.00, 293.66], shimmer: 587.33, arp: [246.94, 293.66, 369.99, 440.00, 587.33, 739.99] },
+          { voices: [103.83, 155.56, 246.94], shimmer: 493.88, arp: [207.65, 246.94, 311.13, 415.30, 493.88, 622.25] },
+          { voices: [110.00, 164.81, 246.94], shimmer: 659.25, arp: [220.00, 246.94, 329.63, 440.00, 493.88, 659.25] },
+        ],
+      },
+      {
+        name: "QUARTAL",
+        chords: [
+          { voices: [110.00, 146.83, 196.00], shimmer: 440.00, arp: [220.00, 293.66, 392.00, 440.00, 587.33, 783.99] },
+          { voices: [ 98.00, 130.81, 174.61], shimmer: 392.00, arp: [196.00, 261.63, 349.23, 392.00, 523.25, 698.46] },
+          { voices: [123.47, 164.81, 220.00], shimmer: 493.88, arp: [246.94, 329.63, 440.00, 493.88, 659.25, 880.00] },
+          { voices: [ 82.41, 110.00, 164.81], shimmer: 440.00, arp: [164.81, 220.00, 293.66, 329.63, 440.00, 587.33] },
+        ],
+      },
+    ];
+
+    function makeEuclidean(k, n, rot) {
+      const pat = new Array(n).fill(0);
+      for (let i = 0; i < n; i++) {
+        if (((i * k) % n) < k) pat[(i + rot) % n] = 1;
+      }
+      return pat;
+    }
+
+    let seedMusic = buildSeedMusic(1747);
+
+    function buildSeedMusic(seed) {
+      const r = mulberry32(seed + 881);
+      const mode = MODES[Math.floor(r() * MODES.length)];
+      const semi = Math.floor(r() * 7) - 3;
+      const ratio = Math.pow(2, semi / 12);
+      const chords = mode.chords.map(c => ({
+        voices: c.voices.map(f => f * ratio),
+        shimmer: c.shimmer * ratio,
+        arp: c.arp.map(f => f * ratio),
+      }));
+      const steps = [12, 16][Math.floor(r() * 2)];
+      const hits = 5 + Math.floor(r() * 4); // 5..8 distinct sparse arp hits per bar
+      const rot = Math.floor(r() * steps);
+      const pattern = makeEuclidean(hits, steps, rot);
+      const stepMs = 240 + Math.floor(r() * 140); // 240..380ms calm pulse (~1 chord every 7-10s)
+      const arpStyle = ["up", "down", "pendulum", "drift"][Math.floor(r() * 4)];
+      const holdBars = 2;
+      return { modeName: mode.name, chords, pattern, stepMs, arpStyle, holdBars };
+    }
+
+    function fireBurst(freq, q, peak, dur, panVal) {
+      if (!ac || !soundEnabled) return;
+      const t = ac.currentTime;
+      const burst = ac.createBufferSource();
+      burst.buffer = noiseBuf;
+      const bp = ac.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = freq;
+      bp.Q.value = q;
+      const g = ac.createGain();
+      g.gain.setValueAtTime(peak, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      let node = g;
+      if (ac.createStereoPanner) {
+        const p = ac.createStereoPanner();
+        p.pan.value = panVal;
+        g.connect(p);
+        node = p;
+      }
+      burst.connect(bp);
+      bp.connect(g);
+      node.connect(master);
+      burst.start(t, tickRng() * 1.4, dur + 0.01);
+    }
+
+    function playPorcelainNote(freq, velocity = 1.0, panVal = 0.0) {
+      if (!ac || !soundEnabled) return;
+      const t = ac.currentTime;
+      const peak = 0.16 * velocity * (1.0 - curOverexpose * 0.55);
+      if (peak < 0.005) return;
+
+      const outG = ac.createGain();
+      outG.gain.setValueAtTime(0.0001, t);
+      outG.gain.linearRampToValueAtTime(peak, t + 0.012);
+      outG.gain.exponentialRampToValueAtTime(0.0001, t + 1.9);
+
+      const o1 = ac.createOscillator();
+      o1.type = "sine";
+      o1.frequency.setValueAtTime(freq, t);
+      const o2 = ac.createOscillator();
+      o2.type = "sine";
+      o2.frequency.setValueAtTime(freq * 2.756, t);
+      const g2 = ac.createGain();
+      g2.gain.setValueAtTime(0.18, t);
+      g2.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+
+      o1.connect(outG);
+      o2.connect(g2);
+      g2.connect(outG);
+
+      if (ac.createStereoPanner) {
+        const p = ac.createStereoPanner();
+        p.pan.value = panVal;
+        outG.connect(p);
+        p.connect(arpBus);
+      } else {
+        outG.connect(arpBus);
+      }
+      o1.start(t); o2.start(t);
+      o1.stop(t + 2.1); o2.stop(t + 0.55);
+    }
+
+    function nextArpFreq(arpList) {
+      const len = arpList.length;
+      if (seedMusic.arpStyle === "up") {
+        arpCursor = (arpCursor + 1) % len;
+      } else if (seedMusic.arpStyle === "down") {
+        arpCursor = (arpCursor - 1 + len) % len;
+      } else if (seedMusic.arpStyle === "pendulum") {
+        arpCursor += arpDir;
+        if (arpCursor >= len - 1) { arpCursor = len - 1; arpDir = -1; }
+        else if (arpCursor <= 0) { arpCursor = 0; arpDir = 1; }
+      } else {
+        const jump = arpRng() < 0.7 ? (arpRng() < 0.5 ? 1 : -1) : (arpRng() < 0.5 ? 2 : -2);
+        arpCursor = Math.max(0, Math.min(len - 1, arpCursor + jump));
+      }
+      return arpList[arpCursor];
+    }
+
+    function scheduleArpStep() {
+      clearTimeout(arpTimer);
+      const swing = (stepIdx % 2 === 1) ? 1.12 : 0.88; // gentle human swing
+      arpTimer = setTimeout(() => {
+        if (ac && soundEnabled) {
+          const pat = seedMusic.pattern;
+          const active = pat[stepIdx % pat.length];
+          // Occasional quiet ghost note or rest so it never sounds robotic
+          if (active && arpRng() > 0.14 + curOverexpose * 0.55) {
+            const chord = seedMusic.chords[chordIdx % seedMusic.chords.length];
+            const f = nextArpFreq(chord.arp);
+            const vel = 0.70 + arpRng() * 0.45;
+            const panVal = (arpCursor / (chord.arp.length - 1) - 0.5) * 1.1;
+            playPorcelainNote(f, vel, panVal);
+          }
+          stepIdx++;
+          if (stepIdx >= pat.length * seedMusic.holdBars) {
+            stepIdx = 0;
+            chordIdx = (chordIdx + 1) % seedMusic.chords.length;
+            const chord = seedMusic.chords[chordIdx];
+            const t = ac.currentTime;
+            oscs.slice(0, 3).forEach((o, i) => o.frequency.setTargetAtTime(chord.voices[i], t, 1.1));
+            if (oscs[3]) oscs[3].frequency.setTargetAtTime(chord.shimmer, t, 1.1);
+          }
+        }
+        scheduleArpStep();
+      }, seedMusic.stepMs * swing);
+    }
+
+    function scheduleTick() {
+      clearTimeout(tickTimer);
+      tickTimer = setTimeout(() => {
+        if (ac && soundEnabled) {
+          fireBurst(2500 + tickRng() * 2500, 12, 0.12, 0.008, tickRng() * 2 - 1);
+        }
+        scheduleTick();
+      }, 1800 + tickRng() * 4800);
+    }
+
     function ensure() {
       if (ac) return;
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
       ac = new Ctx();
-      // Pinkish mist noise
-      const len = ac.sampleRate * 3;
-      const buf = ac.createBuffer(1, len, ac.sampleRate);
-      const ch = buf.getChannelData(0);
+      master = ac.createGain();
+      master.gain.value = 0.0;
+      master.connect(ac.destination);
+
+      const len = ac.sampleRate * 2;
+      noiseBuf = ac.createBuffer(1, len, ac.sampleRate);
+      const d = noiseBuf.getChannelData(0);
       let b0 = 0, b1 = 0, b2 = 0;
       for (let i = 0; i < len; i++) {
         const w = Math.random() * 2 - 1;
         b0 = 0.997 * b0 + w * 0.029;
         b1 = 0.985 * b1 + w * 0.032;
         b2 = 0.950 * b2 + w * 0.048;
-        ch[i] = (b0 + b1 + b2 + w * 0.02) * 0.35;
+        d[i] = (b0 + b1 + b2 + w * 0.05) * 0.14;
       }
-      const src = ac.createBufferSource();
-      src.buffer = buf; src.loop = true;
+      const noise = ac.createBufferSource();
+      noise.buffer = noiseBuf;
+      noise.loop = true;
+      const nFilter = ac.createBiquadFilter();
+      nFilter.type = "bandpass";
+      nFilter.frequency.value = 1200;
+      nFilter.Q.value = 0.7;
+      noise.connect(nFilter);
+      nFilter.connect(master);
+      noise.start();
 
-      filter = ac.createBiquadFilter();
-      filter.type = "bandpass";
-      filter.frequency.value = 260;
-      filter.Q.value = 1.4;
+      droneGain = ac.createGain();
+      droneGain.gain.value = 0.11;
+      droneFilter = ac.createBiquadFilter();
+      droneFilter.type = "lowpass";
+      droneFilter.frequency.value = 600;
+      washFilter = ac.createBiquadFilter();
+      washFilter.type = "highpass";
+      washFilter.frequency.value = 40;
 
-      gain = ac.createGain();
-      gain.gain.value = 0.0;
+      // Dedicated porcelain arpeggio bus + subtle misty room echo (bypasses droneGain attenuation)
+      arpBus = ac.createGain();
+      arpBus.gain.value = 1.0;
+      arpWash = ac.createBiquadFilter();
+      arpWash.type = "highpass";
+      arpWash.frequency.value = 60;
+      const delay = ac.createDelay(1.0);
+      delay.delayTime.value = 0.32;
+      const fb = ac.createGain();
+      fb.gain.value = 0.28;
+      const echoLP = ac.createBiquadFilter();
+      echoLP.type = "lowpass";
+      echoLP.frequency.value = 1800;
+      arpBus.connect(arpWash);
+      arpWash.connect(master);
+      arpWash.connect(delay);
+      delay.connect(echoLP);
+      echoLP.connect(fb);
+      fb.connect(delay);
+      echoLP.connect(master);
 
-      // Subtle 55Hz gallery transformer hum
-      const osc = ac.createOscillator();
-      osc.frequency.value = 55;
-      const oscGain = ac.createGain();
-      oscGain.gain.value = 0.04;
-      osc.connect(oscGain);
-      oscGain.connect(gain);
-      osc.start();
+      const lfo = ac.createOscillator();
+      lfo.frequency.value = 0.13;
+      const lfoDepth = ac.createGain();
+      lfoDepth.gain.value = 7.0;
+      lfo.connect(lfoDepth);
+      lfo.start();
 
-      // Crackle channel for cell signal-loss ticks
-      crackleGain = ac.createGain();
-      crackleGain.gain.value = 0.0;
-      src.connect(filter);
-      filter.connect(gain);
-      src.connect(crackleGain);
-      gain.connect(ac.destination);
-      crackleGain.connect(ac.destination);
-      src.start();
+      const c0 = seedMusic.chords[chordIdx];
+      oscs = c0.voices.map((f, i) => {
+        const osc = ac.createOscillator();
+        osc.type = i ? "sine" : "triangle";
+        osc.frequency.value = f;
+        lfoDepth.connect(osc.detune);
+        osc.connect(droneFilter);
+        osc.start();
+        return osc;
+      });
+
+      const shOsc = ac.createOscillator();
+      shOsc.type = "sine";
+      shOsc.frequency.value = c0.shimmer;
+      lfoDepth.connect(shOsc.detune);
+      shimmerGain = ac.createGain();
+      shimmerGain.gain.value = 0.0;
+      shOsc.connect(shimmerGain);
+      shimmerGain.connect(droneFilter);
+      shOsc.start();
+      oscs.push(shOsc);
+
+      droneFilter.connect(washFilter);
+      if (ac.createStereoPanner) {
+        panner = ac.createStereoPanner();
+        washFilter.connect(panner);
+        panner.connect(droneGain);
+      } else {
+        washFilter.connect(droneGain);
+      }
+      droneGain.connect(master);
+
+      scheduleTick();
+      scheduleArpStep();
     }
 
     return {
+      setSeed(seed) {
+        tickRng = mulberry32(seed + 5150);
+        arpRng = mulberry32(seed + 3131);
+        seedMusic = buildSeedMusic(seed);
+        chordIdx = 0; stepIdx = 0; arpCursor = 0; arpDir = 1;
+        if (ac && oscs.length) {
+          const chord = seedMusic.chords[0];
+          const t = ac.currentTime;
+          oscs.slice(0, 3).forEach((o, i) => o.frequency.setTargetAtTime(chord.voices[i], t, 1.8));
+          if (oscs[3]) oscs[3].frequency.setTargetAtTime(chord.shimmer, t, 1.8);
+          if (soundEnabled) playPorcelainNote(chord.arp[0], 1.0, 0.0);
+        }
+      },
       toggle() {
         ensure();
         if (!ac) return false;
         if (ac.state === "suspended") ac.resume();
-        const on = gain.gain.value < 0.01;
-        gain.gain.setTargetAtTime(on ? 0.14 : 0.0, ac.currentTime, 0.35);
-        return on;
+        soundEnabled = !soundEnabled;
+        master.gain.setTargetAtTime(soundEnabled ? 0.26 : 0.0, ac.currentTime, 0.25);
+        if (soundEnabled) {
+          const chord = seedMusic.chords[chordIdx];
+          setTimeout(() => playPorcelainNote(chord.arp[0], 0.9, 0.0), 320);
+        }
+        return soundEnabled;
       },
-      update(smX, overexpose, enabled) {
+      update(smX, smY, overexpose, enabled) {
+        curOverexpose = overexpose;
         if (!ac || !enabled) return;
         const t = ac.currentTime;
-        filter.frequency.setTargetAtTime(220 + (smX + 1) * 110 + overexpose * 340, t, 0.12);
+        const x = Math.max(-1, Math.min(1, smX));
+        const y = Math.max(-1, Math.min(1, smY));
+        if (panner) panner.pan.setTargetAtTime(x * 0.6, t, 0.10);
+        droneFilter.frequency.setTargetAtTime(420 + Math.abs(x) * 760, t, 0.15);
+        shimmerGain.gain.setTargetAtTime(Math.min(0.24, (Math.abs(x) * 0.14 + Math.max(0, -y) * 0.18)) * (1 - overexpose * 0.7), t, 0.25);
+        washFilter.frequency.setTargetAtTime(40 + overexpose * 1360, t, 0.45);
+        arpWash.frequency.setTargetAtTime(60 + overexpose * 1000, t, 0.45);
+        droneGain.gain.setTargetAtTime(0.11 - overexpose * 0.08, t, 0.45);
       },
       crackle(enabled) {
         if (!ac || !enabled) return;
-        const t = ac.currentTime;
-        crackleGain.gain.cancelScheduledValues(t);
-        crackleGain.gain.setValueAtTime(0.035, t);
-        crackleGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.065);
+        fireBurst(2200 + tickRng() * 1800, 7, 0.08, 0.025, tickRng() * 1.4 - 0.7);
       },
     };
   }
@@ -816,6 +1087,8 @@
     state.tick = 0;
     state.stillnessSec = 0;
     state.overexpose = 0;
+    state.lastMutate = performance.now();
+    roomAudio.setSeed(seed);
     location.replace("#seed=" + seed);
     seedLabel.textContent = "#" + String(seed).padStart(4, "0");
 
@@ -860,7 +1133,7 @@
     state.smX += ((state.ptrX + breathX) - state.smX) * 0.075;
     state.smY += ((state.ptrY + breathY) - state.smY) * 0.075;
 
-    roomAudio.update(state.smX, state.overexpose, state.soundOn);
+    roomAudio.update(state.smX, state.smY, state.overexpose, state.soundOn);
 
     if (state.drift && now - state.lastMutate > CONFIG.DRIFT_INTERVAL_MS) {
       state.lastMutate = now;
@@ -870,6 +1143,8 @@
       for (let n = 0; n < k; n++) {
         const c = state.cells[Math.floor(rng() * state.cells.length)];
         if (!c || c.role === "accent_block" || c.role === "accent_half" || c.role === "code") continue;
+        // Keep at least one halftone anchor cell alive in the composition
+        if (c.role === "halftone" && state.cells.filter(x => x.role === "halftone").length <= 1) continue;
         const pool = ["mist", "halftone", "blur", "snow"];
         c.role = pool[Math.floor(rng() * pool.length)];
         if (c.role === "snow") roomAudio.crackle(state.soundOn);
