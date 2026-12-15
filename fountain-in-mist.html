@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" type="image/svg+xml" href="content/assets/image/favicon-zl.svg" />
+<title>FOUNTAIN IN MIST — AFTER R. MUTT (1917)</title>
+<!--
+  ============================================================================
+  FOUNTAIN IN MIST  (EDITION ∞  ·  NO CERTIFICATE REQUIRED)
+  After Marcel Duchamp's "Fountain" (1917) & silver-gelatin landscape studies.
+
+  ANTI-CERTIFICATE OF AUTHENTICITY:
+    This ~26 KB HTML file IS the entire artwork. There are no external images,
+    no audio files, and no server. To copy this source is to hold an identical
+    press. Every execution develops one fleeting plate from the unstable
+    boundary between a porcelain vessel and a fog-bound horizon.
+
+    Do not stare too long: sustained stillness overexposes the emulsion.
+    Shift your gaze to recover the image.
+
+  Controls:
+    Move pointer   — orbit the 3D halftoned vessel behind the still mist
+    Stare still    — overexposes & dissolves the vessel into fog/snow
+    Click / Space  — develop a new seed (persisted in URL #seed=...)
+    P              — freeze / unfreeze drift & overexposure
+    C              — toggle live SDF source poem inside the grid
+    M              — toggle silent-gallery Web Audio room tone
+    S              — export high-resolution archival PNG
+    H              — toggle bottom plaque
+  ============================================================================
+-->
+<style>
+  :root {
+    --wall: #111113;
+    --ink: #eae5dc;
+    --muted: rgba(234, 229, 220, 0.48);
+    --accent: #c26b4d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--wall);
+    color: var(--ink);
+    font-family: ui-monospace, "SF Mono", "PT Mono", Menlo, Consolas, monospace;
+    overflow: hidden;
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+  }
+  .stage {
+    width: 100%; height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 26px 20px 34px;
+    gap: 14px;
+  }
+  .frame-wrap {
+    position: relative;
+    height: min(82vh, calc(92vw * 4 / 3));
+    aspect-ratio: 3 / 4;
+    background: #8a8b8d;
+    box-shadow: 0 28px 90px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(234, 229, 220, 0.14);
+    cursor: crosshair;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .plaque {
+    width: min(82vh * 3 / 4, 92vw);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    font-size: 9px;
+    letter-spacing: 0.07em;
+    white-space: nowrap;
+    color: var(--muted);
+    transition: opacity 0.4s ease;
+  }
+  .plaque.hidden { opacity: 0; pointer-events: none; }
+  .plaque .title { color: rgba(234, 229, 220, 0.78); }
+  .plaque .dot {
+    display: inline-block;
+    width: 5px; height: 5px;
+    background: var(--accent);
+    margin-right: 7px;
+    vertical-align: 1px;
+  }
+  .controls {
+    display: flex;
+    gap: 11px;
+  }
+  .controls button {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font: inherit;
+    letter-spacing: 0.10em;
+    cursor: pointer;
+    padding: 2px 0;
+    border-bottom: 1px solid transparent;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .controls button:hover,
+  .controls button.active {
+    color: var(--ink);
+    border-bottom-color: var(--accent);
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <div class="frame-wrap" id="wrap" title="Move to orbit 3D vessel · Hold still to overexpose · Click for new seed">
+    <canvas id="art"></canvas>
+  </div>
+  <footer class="plaque" id="plaque">
+    <div><span class="dot"></span><span class="title">FOUNTAIN IN MIST</span> &nbsp;/&nbsp; <span id="seedLabel">#0000</span></div>
+    <div class="controls">
+      <button id="btnSeed" type="button">SEED</button>
+      <button id="btnCode" type="button">CODE</button>
+      <button id="btnSound" type="button">SOUND: OFF</button>
+      <button id="btnFreeze" type="button">DRIFT: ON</button>
+      <button id="btnSave" type="button">SAVE</button>
+    </div>
+  </footer>
+</main>
+
+<script>
+(() => {
+  const CONFIG = {
+    W: 1200,
+    H: 1600,
+    GL_W: 900,
+    GL_H: 1200,
+    RECOGNITION_THRESHOLD: 0.31,
+    MIST_SHARE:            0.35,
+    BLUR_SHARE:            0.16,
+    SIGNAL_DECAY:          0.11,
+    ACCENT_SHARE:          0.07,
+    ACCENT_RGB:            [194, 107, 77],
+    DRIFT_INTERVAL_MS:     3800,
+    GAZE_FATIGUE_START:    2.6,  // seconds of stillness before silver emulsion begins overexposing
+    GAZE_FATIGUE_FULL:     9.5,
+  };
+
+  // Conceptual code poem fragments rendered directly into void/code cells
+  const SOURCE_POEM = [
+    "float bowl = max(smin(bowlOuter, rim, 0.04), -cavity);",
+    "const RECOGNITION_THRESHOLD = 0.31;",
+    "// To copy this source is to hold an identical press.",
+    "vec2 g = (rot45 * gl_FragCoord.xy) / 8.4;",
+    "// Do not stare too long: attention erodes memory.",
+    "float overexpose = smoothstep(2.6, 9.5, stillness);",
+    "AFTER R. MUTT (1917) // NO CERTIFICATE REQUIRED",
+    "float tank = sdBox(p - vec3(0., .34, -.30), b) - .045;",
+  ];
+
+  function mulberry32(a) {
+    let t = a >>> 0;
+    return () => {
+      t += 0x6D2B79F5;
+      let r = Math.imul(t ^ (t >>> 15), 1 | t);
+      r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+      return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function hash2(x, y, seed = 1337) {
+    let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041);
+    h = (h ^ (h >>> 13)) >>> 0;
+    h = Math.imul(h, 1274126177) >>> 0;
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+
+  function valueNoise(x, y, seed) {
+    const xi = Math.floor(x), yi = Math.floor(y);
+    const xf = x - xi, yf = y - yi;
+    const u = xf * xf * (3 - 2 * xf);
+    const v = yf * yf * (3 - 2 * yf);
+    const a = hash2(xi, yi, seed);
+    const b = hash2(xi + 1, yi, seed);
+    const c = hash2(xi, yi + 1, seed);
+    const d = hash2(xi + 1, yi + 1, seed);
+    return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+  }
+
+  function fbm(x, y, seed, octaves = 5) {
+    let val = 0, amp = 0.5, freq = 1;
+    for (let i = 0; i < octaves; i++) {
+      val += amp * valueNoise(x * freq, y * freq, seed + i * 97);
+      freq *= 2.03;
+      amp *= 0.5;
+    }
+    return val;
+  }
+
+  function silverTone(l) {
+    const t = Math.max(0, Math.min(1, l));
+    if (t < 0.5) {
+      const k = t * 2;
+      return [20 + 108 * k, 20 + 109 * k, 22 + 109 * k];
+    }
+    const k = (t - 0.5) * 2;
+    return [128 + 107 * k, 129 + 101 * k, 131 + 90 * k];
+  }
+
+  function smoothstep(a, b, x) {
+    const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  }
+
+  function makeCanvas(w, h) {
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    return c;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 1. REAL-TIME 3D WEBGL SDF PORCELAIN VESSEL + FIXED 45° HALFTONE SCREEN
+  // ---------------------------------------------------------------------------
+  function initWebGLHalftone(gw, gh) {
+    const glCanvas = makeCanvas(gw, gh);
+    const gl = glCanvas.getContext("webgl", { antialias: false, alpha: false, preserveDrawingBuffer: true });
+    if (!gl) return null;
+
+    const vsSrc = `
+      attribute vec2 aPos;
+      void main() { gl_Position = vec4(aPos, 0.0, 1.0); }
+    `;
+
+    const fsSrc = `
+      precision highp float;
+      uniform vec2  uRes;
+      uniform float uYaw;
+      uniform float uPitch;
+      uniform float uRoll;
+      uniform float uScale;
+      uniform float uTime;
+      uniform float uStereo;
+      uniform float uOverexpose;
+      uniform float uSeed;
+
+      float smin(float a, float b, float k) {
+        float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+        return mix(b, a, h) - k * h * (1.0 - h);
+      }
+
+      float sdBox(vec3 p, vec3 b) {
+        vec3 q = abs(p) - b;
+        return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0);
+      }
+
+      vec2 mapVessel(vec3 p) {
+        // Optional Duchampian sculptural tilt (roll around Z) on selected seeds
+        float cr = cos(uRoll), sr = sin(uRoll);
+        vec3 q = vec3(p.x * cr - p.y * sr, p.x * sr + p.y * cr, p.z) / uScale;
+
+        float tank = sdBox(q - vec3(0.0, 0.34, -0.30), vec3(0.27, 0.32, 0.14)) - 0.045;
+        float lid  = sdBox(q - vec3(0.0, 0.67, -0.30), vec3(0.295, 0.032, 0.155)) - 0.025;
+        tank = smin(tank, lid, 0.02);
+
+        float ped = max(
+          length(vec2(q.x * 1.15, (q.z - 0.05) * 0.92)) - (0.20 + 0.05 * max(0.0, -0.35 - q.y)),
+          abs(q.y + 0.34) - 0.26
+        );
+        float foot = max(
+          length(vec2(q.x * 1.05, (q.z - 0.04) * 0.86)) - 0.27,
+          abs(q.y + 0.60) - 0.045
+        );
+
+        vec2 bxz = vec2(q.x * 1.12, (q.z - 0.11) * 0.84);
+        float bowlOuter = max(
+          length(bxz) - (0.31 - 0.14 * max(0.0, -0.02 - q.y)),
+          abs(q.y + 0.02) - 0.17
+        ) - 0.025;
+        float rim = length(vec2(length(bxz) - 0.275, q.y - 0.145)) - 0.046;
+        float cavity = max(
+          length(bxz) - (0.23 - 0.15 * max(0.0, 0.12 - q.y)),
+          q.y - 0.19
+        );
+        float bowl = max(smin(bowlOuter, rim, 0.04), -cavity);
+
+        float d = smin(ped, foot, 0.05);
+        d = smin(d, bowl, 0.06);
+        d = smin(d, tank, 0.045) * uScale;
+
+        float flr = p.y + 0.68;
+        return (flr < d) ? vec2(flr, 1.0) : vec2(d, 0.0);
+      }
+
+      vec3 calcNormal(vec3 p) {
+        vec2 e = vec2(0.0022, 0.0);
+        return normalize(vec3(
+          mapVessel(p + e.xyy).x - mapVessel(p - e.xyy).x,
+          mapVessel(p + e.yxy).x - mapVessel(p - e.yxy).x,
+          mapVessel(p + e.yyx).x - mapVessel(p - e.yyx).x
+        ));
+      }
+
+      float softShadow(vec3 ro, vec3 rd) {
+        float sh = 1.0;
+        float t = 0.04;
+        for (int i = 0; i < 20; i++) {
+          vec2 res = mapVessel(ro + rd * t);
+          if (res.x < 0.004 && res.y < 0.5) return 0.24;
+          sh = min(sh, 0.24 + 4.5 * res.x / max(0.05, t));
+          t += max(0.025, res.x);
+          if (t > 1.8) break;
+        }
+        return clamp(sh, 0.24, 1.0);
+      }
+
+      float traceLum(vec2 uv, float yawOffset) {
+        float yaw = uYaw + yawOffset;
+        float cy = cos(yaw), sy = sin(yaw);
+        float cp = cos(uPitch), sp = sin(uPitch);
+
+        float camDist = 2.42;
+        vec3 ro = vec3(
+          camDist * cp * sy,
+          camDist * sp + 0.08,
+          camDist * cp * cy
+        );
+        vec3 tgt = vec3(0.0, -0.02, 0.02);
+        vec3 fwd = normalize(tgt - ro);
+        vec3 right = normalize(vec3(fwd.z, 0.0, -fwd.x));
+        vec3 up = cross(right, fwd);
+
+        vec2 p = vec2((uv.x - 0.5) * 1.48 * (uRes.x / uRes.y), (uv.y - 0.48) * 1.48);
+        vec3 rd = normalize(fwd * 1.65 + right * p.x + up * p.y);
+
+        float t = 0.3;
+        float hitMat = -1.0;
+        for (int i = 0; i < 62; i++) {
+          vec2 res = mapVessel(ro + rd * t);
+          if (res.x < 0.0025) { hitMat = res.y; break; }
+          t += res.x * 0.92;
+          if (t > 6.5) break;
+        }
+
+        vec3 L = normalize(vec3(0.58, 0.72, 0.38));
+        float lum = 0.67 - 0.10 * (1.0 - uv.y);
+        if (hitMat >= 0.0) {
+          vec3 pos = ro + rd * t;
+          vec3 N = calcNormal(pos);
+          float diff = max(0.0, dot(N, L));
+          vec3 H = normalize(L - rd);
+          float spec = pow(max(0.0, dot(N, H)), 34.0);
+          if (hitMat > 0.5) {
+            float sh = softShadow(pos, L);
+            lum = 0.36 + 0.30 * diff * sh;
+          } else {
+            float rimEdge = pow(1.0 - max(0.0, dot(N, -rd)), 2.2);
+            float ao = 0.42 + 0.58 * clamp((pos.y + 0.68) * 1.15, 0.0, 1.0);
+            lum = (0.08 + 0.62 * diff + 0.50 * spec - 0.18 * rimEdge) * ao;
+          }
+        }
+        vec2 vc = uv - 0.5;
+        lum *= 1.0 - 0.18 * dot(vc, vc);
+        // Observer paradox: staring bleaches silver emulsion toward light
+        lum = mix(lum, 0.88, uOverexpose * 0.85);
+        return clamp(lum, 0.03, 0.96);
+      }
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21) + uSeed * 0.013);
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes;
+        float lumMain = traceLum(uv, 0.0);
+        float lumEcho = traceLum(uv, uStereo);
+        float edgeDiff = clamp(abs(lumMain - lumEcho) * 2.4, 0.0, 1.0);
+
+        // Fixed 45-degree halftone screen
+        float pitch = 8.4;
+        mat2 rot45 = mat2(0.70710678, -0.70710678, 0.70710678, 0.70710678);
+        vec2 g = (rot45 * gl_FragCoord.xy) / pitch;
+        vec2 cell = fract(g) - 0.5;
+        float dist = length(cell);
+
+        float darkness = clamp(1.0 - lumMain, 0.0, 1.0);
+        float r = pow(darkness, 0.68) * 0.49;
+        float dotMask = 1.0 - smoothstep(r - 0.055, r + 0.055, dist);
+
+        vec3 paper = vec3(0.835, 0.816, 0.780);
+        vec3 ink   = vec3(0.118, 0.122, 0.133);
+        vec3 acc   = vec3(0.761, 0.420, 0.302);
+
+        vec3 col = mix(paper, ink, dotMask);
+        float echoR = pow(clamp(1.0 - lumEcho, 0.0, 1.0), 0.68) * 0.44;
+        float echoDot = 1.0 - smoothstep(echoR - 0.055, echoR + 0.055, dist);
+        col = mix(col, acc, edgeDiff * echoDot * 0.42 * (1.0 - uOverexpose * 0.7));
+
+        // Analog silver grain + overexposure static sparkle
+        float n = hash21(gl_FragCoord.xy + floor(uTime * 12.0) * 0.17 * step(0.15, uOverexpose));
+        float grain = (n - 0.5) * (0.065 + 0.20 * uOverexpose);
+        col = clamp(col + grain, 0.06, 0.95);
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `;
+
+    function compile(type, src) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        console.error(gl.getShaderInfoLog(sh));
+        return null;
+      }
+      return sh;
+    }
+
+    const vs = compile(gl.VERTEX_SHADER, vsSrc);
+    const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+    if (!vs || !fs) return null;
+    const prog = gl.createProgram();
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    gl.useProgram(prog);
+
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, "aPos");
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+    const uRes        = gl.getUniformLocation(prog, "uRes");
+    const uYaw        = gl.getUniformLocation(prog, "uYaw");
+    const uPitch      = gl.getUniformLocation(prog, "uPitch");
+    const uRoll       = gl.getUniformLocation(prog, "uRoll");
+    const uScale      = gl.getUniformLocation(prog, "uScale");
+    const uTime       = gl.getUniformLocation(prog, "uTime");
+    const uStereo     = gl.getUniformLocation(prog, "uStereo");
+    const uOverexpose = gl.getUniformLocation(prog, "uOverexpose");
+    const uSeed       = gl.getUniformLocation(prog, "uSeed");
+
+    return {
+      canvas: glCanvas,
+      render(yaw, pitch, roll, scale, timeSec, stereoShift, overexpose, seed) {
+        gl.viewport(0, 0, gw, gh);
+        gl.uniform2f(uRes, gw, gh);
+        gl.uniform1f(uYaw, yaw);
+        gl.uniform1f(uPitch, pitch);
+        gl.uniform1f(uRoll, roll);
+        gl.uniform1f(uScale, scale);
+        gl.uniform1f(uTime, timeSec);
+        gl.uniform1f(uStereo, stereoShift);
+        gl.uniform1f(uOverexpose, overexpose);
+        gl.uniform1f(uSeed, seed % 997);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      },
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // 2. SILENT-GALLERY WEB AUDIO ROOM TONE (zero external files)
+  // ---------------------------------------------------------------------------
+  function initRoomAudio() {
+    let ac = null, filter = null, gain = null, crackleGain = null;
+    function ensure() {
+      if (ac) return;
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      ac = new Ctx();
+      // Pinkish mist noise
+      const len = ac.sampleRate * 3;
+      const buf = ac.createBuffer(1, len, ac.sampleRate);
+      const ch = buf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + w * 0.029;
+        b1 = 0.985 * b1 + w * 0.032;
+        b2 = 0.950 * b2 + w * 0.048;
+        ch[i] = (b0 + b1 + b2 + w * 0.02) * 0.35;
+      }
+      const src = ac.createBufferSource();
+      src.buffer = buf; src.loop = true;
+
+      filter = ac.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.value = 260;
+      filter.Q.value = 1.4;
+
+      gain = ac.createGain();
+      gain.gain.value = 0.0;
+
+      // Subtle 55Hz gallery transformer hum
+      const osc = ac.createOscillator();
+      osc.frequency.value = 55;
+      const oscGain = ac.createGain();
+      oscGain.gain.value = 0.04;
+      osc.connect(oscGain);
+      oscGain.connect(gain);
+      osc.start();
+
+      // Crackle channel for cell signal-loss ticks
+      crackleGain = ac.createGain();
+      crackleGain.gain.value = 0.0;
+      src.connect(filter);
+      filter.connect(gain);
+      src.connect(crackleGain);
+      gain.connect(ac.destination);
+      crackleGain.connect(ac.destination);
+      src.start();
+    }
+
+    return {
+      toggle() {
+        ensure();
+        if (!ac) return false;
+        if (ac.state === "suspended") ac.resume();
+        const on = gain.gain.value < 0.01;
+        gain.gain.setTargetAtTime(on ? 0.14 : 0.0, ac.currentTime, 0.35);
+        return on;
+      },
+      update(smX, overexpose, enabled) {
+        if (!ac || !enabled) return;
+        const t = ac.currentTime;
+        filter.frequency.setTargetAtTime(220 + (smX + 1) * 110 + overexpose * 340, t, 0.12);
+      },
+      crackle(enabled) {
+        if (!ac || !enabled) return;
+        const t = ac.currentTime;
+        crackleGain.gain.cancelScheduledValues(t);
+        crackleGain.gain.setValueAtTime(0.035, t);
+        crackleGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.065);
+      },
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // 3. PROCEDURAL SILVER-GELATIN MIST, SNOW & BLUR PLATES
+  // ---------------------------------------------------------------------------
+  function buildMistPlate(W, H, seed) {
+    const c = makeCanvas(W, H);
+    const ctx = c.getContext("2d");
+    const img = ctx.createImageData(W, H);
+    const d = img.data;
+    const rng = mulberry32(seed + 101);
+    const horizon = 0.60 + (rng() - 0.5) * 0.08;
+    const treeSeed = seed + 307;
+
+    const treeH = new Float32Array(W);
+    for (let x = 0; x < W; x++) {
+      const u = x / W;
+      const spire = Math.pow(fbm(u * 26.0, 1.5, treeSeed, 4), 1.6) * 0.13;
+      const ridge = fbm(u * 4.5, 3.2, treeSeed + 19, 3) * 0.04;
+      treeH[x] = horizon - (0.02 + spire + ridge);
+    }
+
+    for (let y = 0; y < H; y++) {
+      const v = y / H;
+      for (let x = 0; x < W; x++) {
+        const u = x / W;
+        const skyFog = fbm(u * 3.1, v * 2.2, seed + 17, 5);
+        const lowMist = Math.exp(-Math.pow((v - horizon) / 0.09, 2)) * (0.28 + 0.24 * fbm(u * 5.0, v * 4.0, seed + 53, 3));
+
+        let lum;
+        if (v < horizon) {
+          const sky = 0.62 + 0.24 * skyFog - 0.14 * (1 - v / horizon) * 0.5;
+          const th = treeH[x];
+          if (v > th) {
+            const depth = Math.min(1, (v - th) / 0.06);
+            const mistVeil = 0.35 + 0.45 * skyFog;
+            lum = sky * (1 - depth * (1 - mistVeil)) + 0.10 * depth * (1 - mistVeil);
+          } else {
+            lum = sky;
+          }
+          lum = Math.min(0.95, lum + lowMist * 0.55);
+        } else {
+          const refY = horizon - (v - horizon) * 0.72;
+          const ripple = Math.sin(v * 200.0 + fbm(u * 10.0, v * 35.0, seed + 89, 2) * 4.5) * 0.025;
+          const th = treeH[x];
+          const refFade = Math.max(0, Math.min(1, (refY - th) / 0.08));
+          const distFade = Math.exp(-Math.pow((v - horizon) / 0.16, 2));
+          const water = (0.48 + 0.18 * skyFog - 0.18 * (v - horizon) / (1 - horizon)) * (1 - refFade * distFade * 0.45);
+          lum = water + lowMist * 0.65 + ripple;
+        }
+
+        const grain = (hash2(x, y, seed) - 0.5) * 0.095 + (hash2(x >> 1, y >> 1, seed + 9) - 0.5) * 0.065;
+        const [r, g, b] = silverTone(lum + grain);
+        const idx = (y * W + x) * 4;
+        d[idx] = r; d[idx + 1] = g; d[idx + 2] = b; d[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return c;
+  }
+
+  function buildSnowPlate(W, H, seed) {
+    const c = makeCanvas(W, H);
+    const ctx = c.getContext("2d");
+    const img = ctx.createImageData(W, H);
+    const d = img.data;
+    const rng = mulberry32(seed + 444);
+    for (let y = 0; y < H; y++) {
+      const rowNoise = (rng() - 0.5) * 44;
+      const inTear = ((y + seed) % 190) < 18;
+      const bandBias = inTear ? (rng() * 52 - 14) : 0;
+      for (let x = 0; x < W; x++) {
+        const n = hash2(x >> 1, y >> 1, seed + (y * 13));
+        const lum = Math.max(0.05, Math.min(0.95, 0.44 + (n - 0.5) * 0.72 + (rowNoise + bandBias) / 255));
+        const [r, g, b] = silverTone(lum);
+        const idx = (y * W + x) * 4;
+        d[idx] = r; d[idx + 1] = g; d[idx + 2] = b; d[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return c;
+  }
+
+  function buildBlurredMix(W, H, mistCanvas, glCanvas, seed) {
+    const c = makeCanvas(W, H);
+    const ctx = c.getContext("2d");
+    ctx.filter = "blur(24px)";
+    ctx.drawImage(mistCanvas, -20, -20, W + 40, H + 40);
+    if (glCanvas) {
+      ctx.globalAlpha = 0.42;
+      ctx.drawImage(glCanvas, -20, -20, W + 40, H + 40);
+      ctx.globalAlpha = 1.0;
+    }
+    ctx.filter = "none";
+
+    const img = ctx.getImageData(0, 0, W, H);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const n = (hash2((i >> 2) % W, ((i >> 2) / W) | 0, seed + 777) - 0.5) * 14;
+      d[i] += n; d[i + 1] += n; d[i + 2] += n;
+    }
+    ctx.putImageData(img, 0, 0);
+    return c;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 4. FOCUSED BSP GRID (with code-cell & Duchampian role grammar)
+  // ---------------------------------------------------------------------------
+  function buildFocusedGrid(W, H, seed) {
+    const rng = mulberry32(seed + 911);
+    const anchors = [
+      { x: W * (0.44 + (rng() - 0.5) * 0.14), y: H * (0.48 + (rng() - 0.5) * 0.12) },
+      { x: W * (0.58 + (rng() - 0.5) * 0.20), y: H * (0.60 + (rng() - 0.5) * 0.10) },
+    ];
+
+    const margin = 44;
+    const cells = [];
+
+    function split(x, y, w, h, depth) {
+      const cx = x + w * 0.5, cy = y + h * 0.5;
+      const minD = Math.min(...anchors.map(a => Math.hypot((cx - a.x) / W, (cy - a.y) / H)));
+      const nearAnchor = Math.max(0, 1.0 - minD * 2.2);
+      const canSplit = depth < 5 && w > 72 && h > 84;
+      const pSplit = depth < 2 ? 0.94 : (0.28 + 0.58 * nearAnchor) * Math.pow(0.85, depth - 2);
+
+      if (!canSplit || rng() > pSplit) {
+        cells.push({ x, y, w, h, depth, nearAnchor, role: null, ox: 0, oy: 0, z: 0, poemIdx: 0 });
+        return;
+      }
+
+      const horiz = (w / h < 0.78) ? true : (w / h > 1.35) ? false : rng() < 0.5;
+      const ratio = 0.32 + rng() * 0.36;
+      if (horiz) {
+        const h1 = Math.round(h * ratio);
+        split(x, y, w, h1, depth + 1);
+        split(x, y + h1, w, h - h1, depth + 1);
+      } else {
+        const w1 = Math.round(w * ratio);
+        split(x, y, w1, h, depth + 1);
+        split(x + w1, y, w - w1, h, depth + 1);
+      }
+    }
+
+    split(margin, margin + 12, W - margin * 2, H - margin * 2 - 24, 0);
+
+    let accentUsed = 0;
+    const maxAccent = Math.max(1, Math.min(2, Math.round(cells.length * CONFIG.ACCENT_SHARE)));
+    const order = cells.map((_, i) => i).sort((a, b) => (cells[a].w * cells[a].h) - (cells[b].w * cells[b].h));
+    for (const idx of order) {
+      const c = cells[idx];
+      if (accentUsed < maxAccent && c.depth >= 3 && rng() < 0.28) {
+        c.role = rng() < 0.65 ? "accent_half" : "accent_block";
+        accentUsed++;
+      }
+    }
+
+    for (let i = 0; i < cells.length; i++) {
+      const c = cells[i];
+      c.poemIdx = i % SOURCE_POEM.length;
+      if (!c.role) {
+        const r = rng();
+        if (r < CONFIG.RECOGNITION_THRESHOLD) {
+          c.role = "halftone";
+          c.ox = (rng() - 0.5) * 22;
+          c.oy = (rng() - 0.5) * 22;
+        } else if (r < CONFIG.RECOGNITION_THRESHOLD + CONFIG.MIST_SHARE) {
+          c.role = "mist";
+          c.ox = (rng() - 0.5) * 14;
+          c.oy = (rng() - 0.5) * 14;
+        } else if (r < CONFIG.RECOGNITION_THRESHOLD + CONFIG.MIST_SHARE + CONFIG.BLUR_SHARE) {
+          c.role = "blur";
+        } else if (r < CONFIG.RECOGNITION_THRESHOLD + CONFIG.MIST_SHARE + CONFIG.BLUR_SHARE + CONFIG.SIGNAL_DECAY) {
+          c.role = "snow";
+        } else {
+          c.role = "code"; // quiet silver plate stamped with live SDF source code
+        }
+      }
+      c.toneShift = 0.90 + rng() * 0.20;
+      c.z = (c.role === "halftone" || c.role === "accent_half") ? 0.55 : 0.0;
+    }
+
+    const big = cells.slice().sort((a, b) => (b.w * b.h) - (a.w * a.h));
+    if (big.length >= 2) {
+      big[0].role = "mist"; big[0].z = 0.0;
+      big[1].role = "halftone"; big[1].ox = 0; big[1].oy = 0; big[1].z = 0.55;
+    }
+    if (!cells.some(c => c.role === "snow") && big.length >= 4) {
+      big[big.length - 3].role = "snow";
+    }
+    if (!cells.some(c => c.role === "blur") && big.length >= 3) {
+      big[2].role = "blur";
+    }
+    if (!cells.some(c => c.role === "code") && big.length >= 5) {
+      big[big.length - 2].role = "code";
+    }
+    for (const c of cells) {
+      if ((c.role === "accent_block" || c.role === "accent_half") && c.w * c.h > W * H * 0.055) {
+        c.role = "mist";
+      }
+    }
+    return cells;
+  }
+
+  function drawCodeFragment(ctx, c, lineIdx, alpha = 1.0) {
+    ctx.fillStyle = `rgba(136, 137, 139, ${0.92 * alpha})`;
+    ctx.fillRect(c.x, c.y, c.w, c.h);
+    ctx.fillStyle = `rgba(24, 24, 26, ${0.72 * alpha})`;
+    ctx.font = '11px ui-monospace, "SF Mono", "PT Mono", Menlo, monospace';
+    const pad = 12;
+    const text = SOURCE_POEM[lineIdx % SOURCE_POEM.length];
+    const words = text.split(" ");
+    let line = "", y = c.y + 22;
+    for (const w of words) {
+      const test = line ? line + " " + w : w;
+      if (ctx.measureText(test).width > c.w - pad * 2) {
+        ctx.fillText(line, c.x + pad, y);
+        line = w;
+        y += 16;
+        if (y > c.y + c.h - 10) break;
+      } else {
+        line = test;
+      }
+    }
+    if (line && y <= c.y + c.h - 10) ctx.fillText(line, c.x + pad, y);
+  }
+
+  // ---------------------------------------------------------------------------
+  // 5. RUNTIME LOOP (Still Background × 3D Foreground × Observer Paradox)
+  // ---------------------------------------------------------------------------
+  const canvas = document.getElementById("art");
+  const ctx = canvas.getContext("2d");
+  const { W, H, GL_W, GL_H } = CONFIG;
+  canvas.width = W;
+  canvas.height = H;
+
+  const glHalf = initWebGLHalftone(GL_W, GL_H);
+  const roomAudio = initRoomAudio();
+
+  const wrap = document.getElementById("wrap");
+  const seedLabel = document.getElementById("seedLabel");
+  const plaque = document.getElementById("plaque");
+  const btnSeed = document.getElementById("btnSeed");
+  const btnCode = document.getElementById("btnCode");
+  const btnSound = document.getElementById("btnSound");
+  const btnFreeze = document.getElementById("btnFreeze");
+  const btnSave = document.getElementById("btnSave");
+
+  let state = {
+    seed: 1747,
+    baseYaw: 0.38,
+    basePitch: 0.22,
+    roll: 0.0,
+    scale: 1.0,
+    drift: true,
+    showCodeOverlay: false,
+    soundOn: false,
+    mist: null,
+    snow: null,
+    blur: null,
+    cells: [],
+    tick: 0,
+    ptrX: 0, ptrY: 0,
+    lastPtrX: 0, lastPtrY: 0,
+    smX: 0, smY: 0,
+    stillnessSec: 0,
+    overexpose: 0,
+    lastNow: performance.now(),
+    lastMutate: performance.now(),
+  };
+
+  function readSeedFromHash() {
+    const m = location.hash.match(/seed=(\d+)/);
+    return m ? parseInt(m[1], 10) : Math.floor(1000 + Math.random() * 9000);
+  }
+
+  function developSeed(seed) {
+    state.seed = seed;
+    state.tick = 0;
+    state.stillnessSec = 0;
+    state.overexpose = 0;
+    location.replace("#seed=" + seed);
+    seedLabel.textContent = "#" + String(seed).padStart(4, "0");
+
+    const rng = mulberry32(seed);
+    state.baseYaw = 0.38 + (rng() - 0.5) * 0.28;
+    state.basePitch = 0.24 + (rng() - 0.5) * 0.14;
+    // Keep #1747 upright; ~35% of other seeds echo Duchamp's 90° / sculptural tilt
+    state.roll = (seed !== 1747 && rng() < 0.35) ? (rng() < 0.5 ? 1.5708 : -0.45) : 0.0;
+    state.scale = (seed === 1747) ? 1.0 : (0.90 + rng() * 0.32);
+
+    state.mist = buildMistPlate(W, H, seed);
+    state.snow = buildSnowPlate(W, H, seed);
+    if (glHalf) {
+      glHalf.render(state.baseYaw, state.basePitch, state.roll, state.scale, 0.0, 0.04, 0.0, seed);
+    }
+    state.blur = buildBlurredMix(W, H, state.mist, glHalf ? glHalf.canvas : null, seed);
+    state.cells = buildFocusedGrid(W, H, seed);
+  }
+
+  function renderFrame(now) {
+    requestAnimationFrame(renderFrame);
+    const dt = Math.min(0.1, (now - state.lastNow) * 0.001);
+    state.lastNow = now;
+    const tSec = now * 0.001;
+
+    // Observer paradox: detect stillness -> overexpose silver emulsion slowly
+    const moved = Math.hypot(state.ptrX - state.lastPtrX, state.ptrY - state.lastPtrY);
+    state.lastPtrX = state.ptrX;
+    state.lastPtrY = state.ptrY;
+    if (!state.drift) {
+      state.stillnessSec = 0;
+    } else if (moved > 0.012) {
+      state.stillnessSec = Math.max(0, state.stillnessSec - dt * 14.0);
+    } else {
+      state.stillnessSec += dt;
+    }
+    const targetOver = state.drift ? smoothstep(CONFIG.GAZE_FATIGUE_START, CONFIG.GAZE_FATIGUE_FULL, state.stillnessSec) : 0.0;
+    state.overexpose += (targetOver - state.overexpose) * 0.08;
+
+    const breathX = state.drift ? (0.24 * Math.sin(tSec * 0.42) + 0.10 * Math.sin(tSec * 0.91)) : 0.0;
+    const breathY = state.drift ? (0.18 * Math.cos(tSec * 0.35)) : 0.0;
+    state.smX += ((state.ptrX + breathX) - state.smX) * 0.075;
+    state.smY += ((state.ptrY + breathY) - state.smY) * 0.075;
+
+    roomAudio.update(state.smX, state.overexpose, state.soundOn);
+
+    if (state.drift && now - state.lastMutate > CONFIG.DRIFT_INTERVAL_MS) {
+      state.lastMutate = now;
+      state.tick++;
+      const rng = mulberry32(state.seed + state.tick * 7919);
+      const k = 1 + (rng() < 0.35 ? 1 : 0);
+      for (let n = 0; n < k; n++) {
+        const c = state.cells[Math.floor(rng() * state.cells.length)];
+        if (!c || c.role === "accent_block" || c.role === "accent_half" || c.role === "code") continue;
+        const pool = ["mist", "halftone", "blur", "snow"];
+        c.role = pool[Math.floor(rng() * pool.length)];
+        if (c.role === "snow") roomAudio.crackle(state.soundOn);
+      }
+    }
+
+    const curYaw = state.baseYaw + state.smX * 0.95;
+    const curPitch = Math.max(0.06, Math.min(0.74, state.basePitch - state.smY * 0.34));
+    const stereo = state.smX * 0.085 + 0.025 * Math.sin(tSec * 0.8);
+    if (glHalf) {
+      glHalf.render(curYaw, curPitch, state.roll, state.scale, tSec, stereo, state.overexpose, state.seed);
+    }
+
+    // Background silver-gelatin mist stays 100% rock-still
+    ctx.drawImage(state.mist, 0, 0);
+
+    const snowOffY = ((state.tick * 53) % 240);
+    for (let i = 0; i < state.cells.length; i++) {
+      const c = state.cells[i];
+      const px = state.smX * 10 * c.z;
+      const py = state.smY * 8 * c.z;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(c.x, c.y, c.w, c.h);
+      ctx.clip();
+
+      if (c.role === "mist") {
+        ctx.drawImage(state.mist, c.ox, c.oy);
+        if (c.toneShift < 1) {
+          ctx.fillStyle = `rgba(20, 20, 22, ${(1 - c.toneShift) * 0.55})`;
+          ctx.fillRect(c.x, c.y, c.w, c.h);
+        }
+      } else if (c.role === "halftone" && glHalf) {
+        ctx.drawImage(glHalf.canvas, c.ox + px - 12, c.oy + py - 10, W + 24, H + 20);
+        // Observer paradox: sustained gaze softens halftone back into defocused memory
+        if (state.overexpose > 0.02) {
+          ctx.globalAlpha = state.overexpose * 0.62;
+          ctx.drawImage(state.blur, 0, 0);
+          ctx.globalAlpha = 1.0;
+        }
+      } else if (c.role === "blur") {
+        ctx.drawImage(state.blur, 0, 0);
+      } else if (c.role === "snow") {
+        ctx.drawImage(state.snow, 0, -snowOffY, W, H + 240);
+      } else if (c.role === "code") {
+        drawCodeFragment(ctx, c, c.poemIdx, 1.0);
+      } else if (c.role === "accent_block") {
+        ctx.fillStyle = `rgb(${CONFIG.ACCENT_RGB.join(",")})`;
+        ctx.fillRect(c.x, c.y, c.w, c.h);
+      } else if (c.role === "accent_half" && glHalf) {
+        ctx.drawImage(glHalf.canvas, c.ox + px - 12, c.oy + py - 10, W + 24, H + 20);
+        ctx.globalCompositeOperation = "multiply";
+        ctx.fillStyle = `rgba(${CONFIG.ACCENT_RGB.join(",")}, 0.85)`;
+        ctx.fillRect(c.x, c.y, c.w, c.h);
+        ctx.globalCompositeOperation = "source-over";
+      }
+
+      if (state.showCodeOverlay && i % 3 === 1 && c.role !== "code") {
+        drawCodeFragment(ctx, c, c.poemIdx, 0.72);
+      }
+      ctx.restore();
+
+      ctx.strokeStyle = "rgba(234, 229, 220, 0.36)";
+      ctx.lineWidth = 1.0;
+      ctx.strokeRect(c.x + 0.5, c.y + 0.5, c.w, c.h);
+    }
+
+    // Analog seam bleed
+    const rng = mulberry32(state.seed + state.tick * 103);
+    for (let s = 0; s < 2; s++) {
+      const c = state.cells[Math.floor(rng() * state.cells.length)];
+      if (!c) continue;
+      const sy = c.y + rng() * c.h;
+      ctx.fillStyle = "rgba(234, 229, 220, 0.22)";
+      ctx.fillRect(c.x - 16, sy, c.w + 32, 1.5);
+    }
+
+    // Conceptual provenance & anti-certificate stamps
+    ctx.fillStyle = "rgba(24, 24, 26, 0.76)";
+    ctx.font = '13px ui-monospace, "SF Mono", "PT Mono", Menlo, monospace';
+    ctx.fillText(`FIG. ${String(state.seed).padStart(4, "0")}  /  FOUNTAIN IN MIST`, 44, 34);
+    ctx.textAlign = "right";
+    ctx.fillText("AFTER R. MUTT (1917) · NO CERTIFICATE", W - 44, 34);
+    ctx.textAlign = "left";
+    ctx.fillStyle = `rgba(${CONFIG.ACCENT_RGB.join(",")}, 0.92)`;
+    ctx.fillRect(44, H - 29, 14, 2.5);
+    ctx.fillStyle = "rgba(24, 24, 26, 0.65)";
+    ctx.fillText("EDITION ∞  ·  STARE TO OVEREXPOSE", 66, H - 23);
+    ctx.textAlign = "right";
+    ctx.fillText("COPY SOURCE FREELY", W - 44, H - 23);
+    ctx.textAlign = "left";
+  }
+
+  window.addEventListener("pointermove", (e) => {
+    const vw = window.innerWidth || 1;
+    const vh = window.innerHeight || 1;
+    state.ptrX = Math.max(-1, Math.min(1, (e.clientX / vw) * 2 - 1));
+    state.ptrY = Math.max(-1, Math.min(1, (e.clientY / vh) * 2 - 1));
+  });
+  document.addEventListener("mouseleave", () => {
+    state.ptrX = 0; state.ptrY = 0;
+  });
+
+  function nextSeed() {
+    developSeed(Math.floor(1000 + Math.random() * 9000));
+  }
+
+  btnSeed.addEventListener("click", nextSeed);
+  wrap.addEventListener("click", nextSeed);
+  btnCode.addEventListener("click", () => {
+    state.showCodeOverlay = !state.showCodeOverlay;
+    btnCode.classList.toggle("active", state.showCodeOverlay);
+  });
+  btnSound.addEventListener("click", () => {
+    state.soundOn = roomAudio.toggle();
+    btnSound.textContent = "SOUND: " + (state.soundOn ? "ON" : "OFF");
+    btnSound.classList.toggle("active", state.soundOn);
+  });
+  btnFreeze.addEventListener("click", () => {
+    state.drift = !state.drift;
+    btnFreeze.textContent = "DRIFT: " + (state.drift ? "ON" : "OFF");
+  });
+  btnSave.addEventListener("click", () => {
+    const a = document.createElement("a");
+    a.download = `fountain_in_mist_${state.seed}.png`;
+    a.href = canvas.toDataURL("image/png");
+    a.click();
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "Space") { e.preventDefault(); nextSeed(); }
+    else if (e.key === "p" || e.key === "P") { btnFreeze.click(); }
+    else if (e.key === "c" || e.key === "C") { btnCode.click(); }
+    else if (e.key === "m" || e.key === "M") { btnSound.click(); }
+    else if (e.key === "s" || e.key === "S") { btnSave.click(); }
+    else if (e.key === "h" || e.key === "H") { plaque.classList.toggle("hidden"); }
+  });
+
+  developSeed(readSeedFromHash());
+  requestAnimationFrame(renderFrame);
+})();
+</script>
+</body>
+</html>

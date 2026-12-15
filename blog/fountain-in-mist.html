@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Zhenhao Li - Fountain in Mist: A Print You Can Only Glimpse</title>
+<meta name="description" content="Fountain in Mist, a single-file generative artwork that hides Duchamp&#x27;s Fountain behind a halftone screen and a still, fog-bound lake, and fades away if you stare at it too long.">
+<meta name="google-site-verification" content="Lk9SQ0H0yC_mYkQyqBnwCYCuh4FDRKFr0xp4jOMrZMU" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="../content/assets/image/favicon-zl.svg">
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<div class="page">
+  <aside class="sidebar">
+    <div class="identity">
+      <h1 class="name">Zhenhao Li</h1>
+    </div>
+
+    <nav>
+      <ul class="nav">
+        <li><a href="../index.html"><span>About</span></a></li>
+        <li><a href="../publications.html"><span>Publications</span></a></li>
+        <li><a href="../cv.html"><span>CV</span></a></li>
+        <li><a href="../teaching.html"><span>Teaching</span></a></li>
+        <li><a href="../news.html"><span>News</span></a></li>
+        <li><a href="../blog.html" aria-current="page"><span>Blog</span></a></li>
+      </ul>
+    </nav>
+
+  </aside>
+  <main class="main">
+    <span class="kicker">Project</span>
+    <h1 class="page-title">Fountain in Mist: A Print You Can Only Glimpse</h1>
+
+    <div class="post-meta">
+      <span class="date">December 15, 2026</span>
+      <span>3 min read</span>
+      <ul class="tags">
+          <li class="tag">generative art</li>
+          <li class="tag">WebGL</li>
+          <li class="tag">creative coding</li>
+      </ul>
+    </div>
+
+    <article class="post-body">
+<p>
+        <strong>TLDR:</strong> A generative print made entirely of code: one HTML file of
+        about 36 KB, with no images, no audio files and no server. A porcelain vessel turns
+        slowly behind a halftone screen and a still, fog-bound lake. Move your pointer and it
+        comes into view; stare at it and it fades back into the mist.
+        <a href="../fountain-in-mist.html">Open Fountain in Mist</a>.
+      </p>
+
+      <figure>
+        <img src="../content/assets/image/fountain-in-mist/fountain-in-mist-1747.webp" width="960" height="1280" loading="lazy"
+             alt="Edition #1747 of Fountain in Mist: a grey misty lake cut into a grid of rectangles. In the middle band a white porcelain vessel shows through a coarse halftone dot screen, beside a block of TV snow and a single terracotta square.">
+        <figcaption>
+          <span class="num">Fig. 1</span>
+          Edition #1747. The vessel only shows through the halftone cells; the mist and
+          the water behind it never move.
+        </figcaption>
+      </figure>
+
+      <h2>The idea</h2>
+      <p>
+        It starts from an odd pairing. Marcel Duchamp's <em>Fountain</em> (1917), an
+        everyday white porcelain urinal, printed through a halftone screen, sits in the
+        same frame as a silver-gelatin landscape of a lake in fog. Then the frame is cut
+        into rectangles of different sizes, shuffled, partly thrown out of focus, and mixed
+        with the snow of a badly tuned old television.
+      </p>
+      <p>
+        The palette keeps only the blacks, whites and greys of silver gelatin, plus a little
+        muted terracotta. I wanted the viewer to sit right at the edge of recognition: you
+        almost know what it is, but not quite. Step back or let your eyes drift, and a white
+        porcelain sculpture appears behind the screen, slowly turning in three dimensions,
+        while the fog and the lake stay frozen.
+      </p>
+      <p>
+        Look at the same spot for too long, though, and the emulsion starts to overexpose.
+        The picture washes out, loses focus and melts into the fog and the snow. You cannot
+        own it by holding still. You can only catch it as your gaze passes over.
+      </p>
+
+      <h2>Edition &infin;</h2>
+      <p>
+        Contemporary art often gives an everyday object its value through a scarce
+        certificate. This piece takes the opposite position: the whole work is its
+        readable source. Anyone who copies the HTML file holds an identical press. Each
+        <code>#seed=</code> link develops the same print on anyone's screen, so an edition
+        number is just a link you can send.
+      </p>
+
+      <h2>How to look at it</h2>
+      <ul>
+        <li><strong>Move the pointer</strong> to turn the vessel behind the still halftone screen.</li>
+        <li><strong>Hold still</strong> for a few seconds and the image overexposes; move again to bring it back.</li>
+        <li><strong>Click or press <code>Space</code></strong> to develop a new edition number.</li>
+        <li><code>C</code> reveals the live math that draws the vessel, written into the grid.</li>
+        <li><code>M</code> turns on a quiet gallery room tone, synthesized in code.</li>
+        <li><code>P</code> freezes the moment so you can look at it as a still print.</li>
+        <li><code>S</code> saves the current frame as a high-resolution PNG, and <code>H</code> hides the label.</li>
+      </ul>
+      <p>
+        Everything runs in your browser and the page makes no network requests. Sound stays
+        off until you ask for it.
+      </p>
+      <a class="post-back" href="../blog.html">&larr; Back to blog</a>
+    </article>
+
+    <footer class="footer">
+      <span>&copy; 2026 Zhenhao Li</span>
+      <span>Last updated - December 15, 2026</span>
+    </footer>
+  </main>
+</div>
+<!-- Cloudflare Web Analytics -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "b4804a3db8874aaa8a86146f87605343"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</body>
+</html>
